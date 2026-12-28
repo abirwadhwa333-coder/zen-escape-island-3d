@@ -115,7 +115,7 @@ export function createTerrain(
   const sand = new THREE.Color(0xdcc48f);
   const wetSand = new THREE.Color(0xa9b19a);
   const seabed = new THREE.Color(0x42666a);
-  const grass = new THREE.Color(0x789a50);
+  const grassTone = new THREE.Color(0x789a50);
   const deepGrass = new THREE.Color(0x4b703f);
   const moss = new THREE.Color(0x5f8046);
   const rock = new THREE.Color(0x8d897d);
@@ -134,9 +134,9 @@ export function createTerrain(
       color = mixColor(wetSand, sand, Math.min(1, (y + 0.15) / 0.9));
     } else if (y < 2.8) {
       const t = Math.min(1, (y - 0.95) / 1.8 + (variation - 0.5) * 0.5);
-      color = mixColor(sand, grass, t);
+      color = mixColor(sand, grassTone, t);
     } else {
-      color = mixColor(grass, deepGrass, Math.min(1, (y - 2.8) / 5.5 + (variation - 0.5) * 0.35));
+      color = mixColor(grassTone, deepGrass, Math.min(1, (y - 2.8) / 5.5 + (variation - 0.5) * 0.35));
     }
 
     if (Math.hypot(x - TREEHOUSE.x, z - TREEHOUSE.z) < 5.6) {
