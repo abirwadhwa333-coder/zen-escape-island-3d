@@ -446,7 +446,7 @@ function createRabbit(seed: number, color: number): Omit<RabbitRig, 'baseX' | 'b
 function createButterfly(
   seed: number,
   wingColor: number,
-): Omit<ButterflyRig, 'centerX' | 'centerZ' | 'baseY' | 'phase'> {
+): Omit<ButterflyRig, 'centerX' | 'centerZ' | 'baseY' | 'phase' | 'scale'> {
   const group = new THREE.Group();
   const wingMaterial = new THREE.MeshStandardMaterial({
     color: wingColor,
