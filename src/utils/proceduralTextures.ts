@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, hash2, tileFbm } from './noise';
+import { clamp, hash2, mulberry32, tileFbm } from './noise';
 
 type ColorFn = (u: number, v: number) => [number, number, number];
 type HeightFn = (u: number, v: number) => number;
@@ -23,6 +23,7 @@ export interface ProceduralTextures {
   detailNormal: THREE.CanvasTexture;
   roughness: THREE.CanvasTexture;
   caustics: THREE.CanvasTexture;
+  leafSpray: THREE.CanvasTexture;
 }
 
 function createCanvas(size: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
@@ -112,6 +113,69 @@ function createNormalMap(
   return texture;
 }
 
+function createLeafSprayTexture(anisotropy: number): THREE.CanvasTexture {
+  const size = 256;
+  const { canvas, ctx } = createCanvas(size);
+  const random = mulberry32(8472);
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.lineJoin = 'round';
+
+  const leaf = (x: number, y: number, angle: number, length: number, width: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    const hue = 86 + random() * 28;
+    const saturation = 30 + random() * 22;
+    const lightness = 23 + random() * 24;
+    ctx.fillStyle = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+    ctx.beginPath();
+    ctx.moveTo(-length * 0.5, 0);
+    ctx.bezierCurveTo(-length * 0.22, -width * 0.55, length * 0.24, -width * 0.5, length * 0.5, 0);
+    ctx.bezierCurveTo(length * 0.22, width * 0.5, -length * 0.22, width * 0.55, -length * 0.5, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // A soft sunlit half and a thin midrib give each leaf some depth.
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = 'hsl(72, 55%, 68%)';
+    ctx.beginPath();
+    ctx.moveTo(-length * 0.48, 0);
+    ctx.bezierCurveTo(-length * 0.2, -width * 0.48, length * 0.22, -width * 0.44, length * 0.48, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = 'hsl(72, 35%, 62%)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-length * 0.46, 0);
+    ctx.lineTo(length * 0.46, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // A layered spray of overlapping leaves, kept inside the square so cards
+  // never show a hard clipped edge.
+  for (let i = 0; i < 48; i += 1) {
+    const angle = random() * Math.PI * 2;
+    const radius = Math.sqrt(random()) * 0.33 * size;
+    leaf(
+      size * 0.5 + Math.cos(angle) * radius,
+      size * 0.5 + Math.sin(angle) * radius,
+      random() * Math.PI * 2,
+      0.2 * size + random() * 0.12 * size,
+      0.1 * size + random() * 0.06 * size,
+    );
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = anisotropy;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function createProceduralTextures(renderer: THREE.WebGLRenderer): ProceduralTextures {
   const size = 256;
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -170,7 +234,12 @@ export function createProceduralTextures(renderer: THREE.WebGLRenderer): Procedu
   const grass = createDataTexture(size, THREE.SRGBColorSpace, anisotropy, (u, v) => {
     const n = tileFbm(u * 8, v * 8, 8, 4);
     const m = tileFbm(u * 22, v * 22, 22, 3);
-    return [44 + n * 42 + m * 18, 88 + n * 58 + m * 28, 34 + n * 28 + m * 10];
+    const dry = tileFbm(u * 3 + 7.4, v * 3 + 2.1, 3, 2);
+    return [
+      58 + n * 42 + m * 18 + dry * 22,
+      86 + n * 48 + m * 24 + dry * 10,
+      36 + n * 24 + m * 12,
+    ];
   });
 
   const grassNormal = createNormalMap(size, anisotropy, grassHeight, 2.4);
@@ -258,6 +327,8 @@ export function createProceduralTextures(renderer: THREE.WebGLRenderer): Procedu
     return [value, value, value];
   });
 
+  const leafSpray = createLeafSprayTexture(anisotropy);
+
   return {
     sand,
     sandNormal,
@@ -277,5 +348,6 @@ export function createProceduralTextures(renderer: THREE.WebGLRenderer): Procedu
     detailNormal,
     roughness,
     caustics,
+    leafSpray,
   };
 }

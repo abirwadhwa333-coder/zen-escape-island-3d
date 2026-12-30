@@ -52,16 +52,16 @@ interface CameraTransition {
 
 const BASE_WAYPOINTS: Record<CameraWaypoint, WaypointDefinition> = {
   overview: {
-    position: new THREE.Vector3(33, 22, 42),
-    target: new THREE.Vector3(0, 4.6, -1),
+    position: new THREE.Vector3(36, 24, 47),
+    target: new THREE.Vector3(0, 4.8, -1),
     minDistance: 4.5,
-    maxDistance: 92,
+    maxDistance: 96,
   },
   waterfall: {
-    position: new THREE.Vector3(0.5, 8.4, 1.0),
-    target: new THREE.Vector3(-9.7, 5.9, -14.2),
+    position: new THREE.Vector3(-1.6, 9.0, 1.2),
+    target: new THREE.Vector3(-10.8, 5.4, -12.2),
     minDistance: 3,
-    maxDistance: 40,
+    maxDistance: 42,
   },
   treehouse: {
     position: new THREE.Vector3(12.75, 17.1, -10.15),
@@ -88,10 +88,10 @@ const BASE_WAYPOINTS: Record<CameraWaypoint, WaypointDefinition> = {
     maxDistance: 34,
   },
   underwater: {
-    position: new THREE.Vector3(0, -3.85, 34.5),
-    target: new THREE.Vector3(0, -5.25, 24.5),
+    position: new THREE.Vector3(-12.0, -3.4, 42.0),
+    target: new THREE.Vector3(-14, -4.9, 33.0),
     minDistance: 2.4,
-    maxDistance: 31,
+    maxDistance: 22,
   },
 };
 
@@ -138,6 +138,8 @@ export class IslandScene {
   private underwaterTarget = 0;
   private transition: CameraTransition | null = null;
   private bloomResolution = new THREE.Vector2(1, 1);
+  private readonly shaderErrors: string[] = [];
+  private stage = 'startup';
 
   constructor(canvas: HTMLCanvasElement, callbacks: SceneCallbacks, initialQuality: QualityPreset = 'balanced') {
     this.canvas = canvas;
@@ -153,10 +155,21 @@ export class IslandScene {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setClearColor(0x0a4a5e, 1);
+    this.renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
+      const message = [
+        gl.getProgramInfoLog(program),
+        gl.getShaderInfoLog(vertexShader),
+        gl.getShaderInfoLog(fragmentShader),
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      this.shaderErrors.push(message);
+      console.error('Zen Escape shader error:', message);
+    };
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0a4a5e);
@@ -173,7 +186,7 @@ export class IslandScene {
     this.controls.panSpeed = 0.6;
     this.controls.screenSpacePanning = false;
     this.controls.minDistance = 3;
-    this.controls.maxDistance = 92;
+    this.controls.maxDistance = 96;
     this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI * 0.492;
     this.controls.target.copy(BASE_WAYPOINTS.overview.target);
@@ -217,31 +230,38 @@ export class IslandScene {
   async init(): Promise<void> {
     if (this.started) return;
 
+    this.stage = 'procedural textures and environment';
     await this.progress(4, 'Mixing pigments and procedural textures');
     this.textures = createProceduralTextures(this.renderer);
     this.materials = createMaterials(this.textures);
     this.environment = new Environment(this.scene, this.renderer);
     this.environment.setQuality(this.quality);
 
+    this.stage = 'terrain';
     await this.progress(12, 'Sculpting the island and its terraces');
     this.terrain = createTerrain(this.materials, this.textures, this.quality);
     this.scene.add(this.terrain.group);
 
+    this.stage = 'water';
     await this.progress(23, 'Pouring the turquoise ocean and koi lagoon');
     this.water = new WaterSystem(this.scene, this.quality);
 
+    this.stage = 'waterfall';
     await this.progress(33, 'Letting the three-tier waterfall flow');
     this.waterfall = createWaterfall(this.materials, this.textures, this.quality);
     this.scene.add(this.waterfall.group);
 
+    this.stage = 'buddha';
     await this.progress(43, 'Carving the serene Buddha sanctuary');
     this.buddha = createBuddha(this.materials, this.quality);
     this.scene.add(this.buddha.group);
 
+    this.stage = 'treehouse';
     await this.progress(53, 'Building the banyan treehouse and its interior');
     this.treehouse = createTreehouse(this.materials, this.quality);
     this.scene.add(this.treehouse.group);
 
+    this.stage = 'chess';
     await this.progress(63, 'Turning the chess pieces on the lathe');
     this.chess = new ChessPavilion(
       this.materials,
@@ -250,6 +270,7 @@ export class IslandScene {
     );
     this.scene.add(this.chess.group);
 
+    this.stage = 'table tennis and pier';
     await this.progress(71, 'Setting the teak table-tennis deck');
     this.tennis = new TableTennis(
       this.materials,
@@ -260,32 +281,43 @@ export class IslandScene {
     this.pier = createPierAndBoat(this.materials);
     this.scene.add(this.pier.group);
 
+    this.stage = 'ambient props';
     await this.progress(79, 'Planting torii paths, fire pit and hammock');
     this.props = createAmbientProps(this.materials, this.quality);
     this.scene.add(this.props.group);
 
+    this.stage = 'wildlife';
     await this.progress(85, 'Welcoming birds, deer, turtles and reef fish');
     this.wildlife = createWildlife(this.materials, this.quality);
     this.scene.add(this.wildlife.group);
 
+    this.stage = 'underwater world';
     await this.progress(91, 'Growing the coral reef and crepuscular light shafts');
     this.underwater = createUnderwaterWorld(this.materials, this.textures, this.quality);
     this.scene.add(this.underwater.group);
 
+    this.stage = 'post-processing';
     await this.progress(96, 'Balancing bloom, film grade and soft anti-aliasing');
     this.setupPostprocessing();
     this.setQuality(this.quality);
     this.setTimeOfDay(this.timeOfDay);
     this.resize();
 
+    this.stage = 'first frame';
     this.started = true;
     this.clock.start();
     this.update(0.016, 0);
     this.composer.render();
 
+    this.stage = 'ready';
     this.callbacks.onProgress(100, 'Your island is ready');
     this.frame = requestAnimationFrame(this.animate);
     this.callbacks.onReady();
+  }
+
+  getDebugInfo(): string {
+    const errors = this.shaderErrors;
+    return [`stage=${this.stage}`, ...errors.slice(-6)].join(' | ');
   }
 
   private setupPostprocessing(): void {
@@ -295,9 +327,9 @@ export class IslandScene {
     const renderPass = new RenderPass(this.scene, this.camera);
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this.getViewportSize().width, this.getViewportSize().height),
-      0.46,
-      0.6,
-      0.82,
+      0.3,
+      0.52,
+      0.88,
     );
     this.gradePass = new ShaderPass(GRADE_SHADER);
     const outputPass = new OutputPass();
@@ -439,8 +471,20 @@ export class IslandScene {
   private clampCamera(): void {
     const position = this.camera.position;
     if (this.activeWaypoint === 'underwater' || this.underwaterTarget > 0.5) {
-      position.x = clamp(position.x, -38, 38);
-      position.z = clamp(position.z, -8, 58);
+      position.x = clamp(position.x, -44, 44);
+      position.z = clamp(position.z, 30, 60);
+      const ellipse = Math.hypot(position.x / 34, position.z / 29);
+      const minEllipse = 1.08;
+      if (ellipse < minEllipse) {
+        if (ellipse < 0.05) {
+          position.x = -8;
+          position.z = 33;
+        } else {
+          const push = minEllipse / ellipse;
+          position.x = clamp(position.x * push, -44, 44);
+          position.z = clamp(position.z * push, 30, 60);
+        }
+      }
       position.y = Math.min(-0.78, Math.max(-7.7, position.y));
       return;
     }
@@ -510,9 +554,9 @@ export class IslandScene {
     this.wildlife.update(elapsed, palette.night, palette.firefly);
     this.underwater.update(elapsed, this.underwaterMix);
 
-    this.bloomPass.strength = palette.bloom * (1 + this.underwaterMix * 0.25);
+    this.bloomPass.strength = palette.bloom * (1 + this.underwaterMix * 0.08);
     this.bloomPass.threshold = palette.bloomThreshold;
-    this.bloomPass.radius = this.quality === 'ultra' ? 0.68 : 0.56;
+    this.bloomPass.radius = this.quality === 'ultra' ? 0.6 : 0.5;
 
     this.gradePass.uniforms.uTime.value = elapsed;
     this.gradePass.uniforms.uUnderwater.value = this.underwaterMix;

@@ -5,6 +5,7 @@ import type { QualityPreset } from '../types';
 import {
   SPLASH_FRAGMENT,
   SPLASH_VERTEX,
+  STREAM_VERTEX,
   WATERFALL_FRAGMENT,
   WATERFALL_VERTEX,
 } from '../shaders/waterfall';
@@ -51,8 +52,8 @@ function createWaterfallRibbon(
     uniforms: {
       uTime: { value: 0 },
       uDeepColor: { value: new THREE.Color(deepColor) },
-      uFoamColor: { value: new THREE.Color(0xf4fbff) },
-      uOpacity: { value: 0.96 },
+      uFoamColor: { value: new THREE.Color(0xe8f5fb) },
+      uOpacity: { value: 0.86 },
     },
     vertexShader: WATERFALL_VERTEX,
     fragmentShader: WATERFALL_FRAGMENT,
@@ -93,25 +94,61 @@ export function createWaterfall(
     rockGroup.add(rock);
   };
 
-  // Backdrop and buttresses of the north cliff.
-  addRock(-11.6, 8.8, -21.8, 8.8, 11.2, 5.6, 11);
-  addRock(-18.2, 6.0, -20.2, 5.6, 8.6, 4.8, 12, materials.darkRock);
-  addRock(-4.6, 5.8, -20.0, 6.4, 8.2, 4.8, 13, materials.rock);
-  addRock(-15.2, 3.2, -17.8, 4.2, 4.0, 3.6, 14, materials.darkRock);
-  addRock(-4.4, 2.8, -17.2, 3.9, 3.6, 3.4, 15, materials.rock);
-  addRock(-21.8, 2.4, -18.2, 3.4, 3.0, 3.2, 16, materials.mossRock);
-  addRock(0.2, 2.2, -18.8, 3.2, 2.8, 3.0, 17, materials.darkRock);
+  // Main cliff mass and its buttresses.
+  addRock(-11.8, 8.0, -22.2, 7.0, 9.5, 3.6, 11);
+  addRock(-18.6, 5.6, -21.0, 4.8, 7.6, 4.0, 12, materials.darkRock);
+  addRock(-4.6, 5.4, -21.0, 4.8, 7.2, 3.8, 13, materials.rock);
+  addRock(-14.8, 2.6, -17.6, 3.8, 3.5, 3.2, 14, materials.darkRock);
+  addRock(-1.2, 2.2, -18.4, 2.9, 2.7, 2.8, 15, materials.rock);
+  addRock(-22.0, 2.4, -18.6, 3.2, 3.0, 2.8, 16, materials.mossRock);
 
-  // Tiered ledges for the three falling ribbons.
-  addRock(-10.2, 12.8, -19.4, 4.4, 1.2, 2.8, 21);
-  addRock(-9.4, 8.85, -17.2, 3.9, 0.95, 2.3, 22, materials.rock);
-  addRock(-8.6, 5.0, -15.1, 3.7, 0.8, 2.0, 23);
-  addRock(-10.6, 6.0, -15.4, 1.3, 1.5, 1.4, 24, materials.rock);
-  addRock(-6.3, 4.6, -15.2, 1.25, 1.45, 1.3, 25, materials.darkRock);
-  addRock(-7.2, 1.9, -13.7, 0.8, 0.62, 0.72, 26);
-  addRock(-10.2, 1.75, -13.5, 0.85, 0.55, 0.7, 27, materials.rock);
+  // Three stacked shelves stepping toward the lagoon. Each lower shelf sits
+  // forward of the one above so the falls read as a proper tiered cascade.
+  addRock(-9.6, 12.25, -17.0, 3.5, 0.72, 1.5, 21, materials.mossRock);
+  addRock(-9.05, 8.55, -15.2, 3.1, 0.62, 1.5, 22, materials.rock);
+  addRock(-8.55, 4.95, -12.6, 2.95, 0.55, 1.45, 23, materials.mossRock);
+
+  // Rocks framing the falls give the water dark edges to spill around.
+  addRock(-12.35, 10.6, -15.7, 1.15, 1.45, 1.1, 24, materials.darkRock);
+  addRock(-6.9, 10.7, -15.9, 1.1, 1.4, 1.05, 25, materials.rock);
+  addRock(-11.9, 6.9, -13.8, 1.05, 1.3, 1.05, 26, materials.rock);
+  addRock(-6.35, 6.7, -13.9, 1.1, 1.35, 1.0, 27, materials.mossRock);
+  addRock(-10.8, 3.0, -11.3, 0.8, 1.25, 0.8, 28, materials.darkRock);
+  addRock(-6.35, 2.85, -11.35, 0.72, 1.05, 0.76, 29, materials.mossRock);
+  addRock(-8.72, 1.72, -9.95, 0.62, 0.46, 0.62, 30, materials.rock);
+  addRock(-10.05, 1.65, -10.4, 0.58, 0.4, 0.6, 31, materials.mossRock);
   applyShadows(rockGroup, true, true);
   group.add(rockGroup);
+
+  // Two shallow streams running across the shelves, visibly linking each
+  // fall to the next drop. They reuse the cascade material so the foam
+  // streaks keep moving along the shelf.
+  const streamMaterials: THREE.ShaderMaterial[] = [];
+  for (const [x, y, z, w, d, deepColor] of [
+    [-9.05, 9.2, -14.35, 1.42, 2.15, 0x24788b],
+    [-8.6, 5.61, -12.25, 1.92, 2.7, 0x1e6f84],
+  ] as Array<[number, number, number, number, number, number]>) {
+    const geometry = new THREE.PlaneGeometry(w, d, 10, 16);
+    geometry.rotateX(-Math.PI / 2);
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uDeepColor: { value: new THREE.Color(deepColor) },
+        uFoamColor: { value: new THREE.Color(0xe8f5fb) },
+        uOpacity: { value: 0.72 },
+      },
+      vertexShader: STREAM_VERTEX,
+      fragmentShader: WATERFALL_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const stream = new THREE.Mesh(geometry, material);
+    stream.position.set(x, y, z);
+    stream.renderOrder = 3;
+    streamMaterials.push(material);
+    group.add(stream);
+  }
 
   const ribbonDefinitions: Array<{
     width: number;
@@ -121,25 +158,25 @@ export function createWaterfall(
     deepColor: number;
   }> = [
     {
-      width: 3.0,
-      height: 4.4,
-      position: new THREE.Vector3(-10.2, 10.75, -18.95),
-      rotationX: -0.15,
-      deepColor: 0x1f6f82,
+      width: 2.05,
+      height: 3.85,
+      position: new THREE.Vector3(-9.6, 11.02, -15.44),
+      rotationX: -0.08,
+      deepColor: 0x226b7c,
     },
     {
-      width: 3.5,
-      height: 4.0,
-      position: new THREE.Vector3(-9.4, 6.9, -16.95),
-      rotationX: -0.25,
-      deepColor: 0x1b677b,
+      width: 2.35,
+      height: 3.65,
+      position: new THREE.Vector3(-9.05, 7.25, -13.68),
+      rotationX: -0.09,
+      deepColor: 0x1d6377,
     },
     {
-      width: 4.1,
-      height: 3.8,
-      position: new THREE.Vector3(-8.6, 3.15, -14.25),
-      rotationX: -0.35,
-      deepColor: 0x176074,
+      width: 2.65,
+      height: 4.05,
+      position: new THREE.Vector3(-8.58, 3.48, -11.08),
+      rotationX: -0.07,
+      deepColor: 0x185b70,
     },
   ];
 
@@ -169,32 +206,41 @@ export function createWaterfall(
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
   });
-  const splash = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.5), splashMaterial);
+  const splash = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.7), splashMaterial);
   splash.rotation.x = -Math.PI / 2;
-  splash.position.set(-8.4, LAGOON.waterY + 0.045, -12.7);
+  splash.position.set(-8.58, LAGOON.waterY + 0.045, -11.02);
   splash.renderOrder = 3;
   group.add(splash);
 
   const mistScale = quality === 'ultra' ? 1 : 0.65;
   const baseMist = createMistParticles({
-    origin: new THREE.Vector3(-8.5, 1.5, -12.9),
-    spread: new THREE.Vector3(4.6, 3.8, 3.8),
-    count: Math.round(360 * mistScale),
-    size: 24,
-    color: 0xf3fbff,
-    opacity: 0.34,
+    origin: new THREE.Vector3(-8.58, 1.55, -11.05),
+    spread: new THREE.Vector3(2.7, 1.6, 2.1),
+    count: Math.round(150 * mistScale),
+    size: 10,
+    color: 0xeef8fd,
+    opacity: 0.17,
     seed: 71,
   });
   const tierMist = createMistParticles({
-    origin: new THREE.Vector3(-9.4, 5.2, -16.2),
-    spread: new THREE.Vector3(3.2, 2.2, 2.6),
-    count: Math.round(140 * mistScale),
-    size: 15,
-    color: 0xf3fbff,
-    opacity: 0.22,
+    origin: new THREE.Vector3(-9.02, 5.4, -12.3),
+    spread: new THREE.Vector3(2.0, 1.1, 1.6),
+    count: Math.round(64 * mistScale),
+    size: 7,
+    color: 0xeef8fd,
+    opacity: 0.12,
     seed: 79,
   });
-  group.add(baseMist.points, tierMist.points);
+  const crestMist = createMistParticles({
+    origin: new THREE.Vector3(-9.58, 9.12, -14.0),
+    spread: new THREE.Vector3(1.5, 0.9, 1.4),
+    count: Math.round(36 * mistScale),
+    size: 6,
+    color: 0xeef8fd,
+    opacity: 0.09,
+    seed: 83,
+  });
+  group.add(baseMist.points, tierMist.points, crestMist.points);
 
   // Swimming koi in the clear freshwater lagoon.
   const koiColors = [0xff7a2a, 0xfff0dd, 0xe24a2a, 0xffc24a, 0xf08a3a, 0xf6d7b0];
@@ -314,9 +360,13 @@ export function createWaterfall(
       for (const material of ribbonMaterials) {
         material.uniforms.uTime.value = elapsed;
       }
+      for (const material of streamMaterials) {
+        material.uniforms.uTime.value = elapsed;
+      }
       splashMaterial.uniforms.uTime.value = elapsed;
       baseMist.material.uniforms.uTime.value = elapsed;
       tierMist.material.uniforms.uTime.value = elapsed;
+      crestMist.material.uniforms.uTime.value = elapsed;
 
       for (const koi of koiData) {
         const angle = elapsed * koi.speed + koi.phase;

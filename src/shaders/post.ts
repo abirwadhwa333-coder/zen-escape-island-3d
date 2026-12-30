@@ -18,6 +18,7 @@ export const GRADE_SHADER = {
     uniform float uTime;
     uniform float uUnderwater;
     uniform float uVignette;
+    uniform vec2 uResolution;
     varying vec2 vUv;
 
     void main() {
@@ -37,17 +38,21 @@ export const GRADE_SHADER = {
       color.b = texture2D(tDiffuse, uv - vec2(ca, 0.0)).b;
 
       // Cool, luminous underwater grade.
-      vec3 tint = vec3(0.56, 0.96, 1.0);
-      color = mix(color, color * tint + vec3(0.0, 0.024, 0.036), uw * 0.52);
+      vec3 tint = vec3(0.58, 0.96, 1.0);
+      color = mix(color, color * tint + vec3(0.0, 0.018, 0.03), uw * 0.4);
 
       // Soft cinematic vignette.
       vec2 p = vUv - 0.5;
       float vig = smoothstep(0.86, 0.26, length(p));
-      color *= mix(1.0, vig, uVignette + uw * 0.22);
+      color *= mix(1.0, vig, uVignette + uw * 0.24);
 
       // Subtle warm-cool split for a golden-hour film feel.
       float luma = dot(color, vec3(0.299, 0.587, 0.114));
       color += vec3(0.012, 0.005, -0.008) * (1.0 - smoothstep(0.1, 0.6, luma)) * (1.0 - uw);
+
+      // Very light film grain keeps large sky and water gradients alive.
+      float grain = fract(sin(dot(vUv * uResolution + uTime * 37.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      color += grain * 0.0085 * (1.0 - uw * 0.45);
 
       gl_FragColor = vec4(max(color, 0.0), 1.0);
     }

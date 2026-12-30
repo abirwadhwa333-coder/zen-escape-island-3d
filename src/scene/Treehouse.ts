@@ -3,6 +3,7 @@ import type { MaterialSet } from '../utils/materials';
 import type { QualityPreset } from '../types';
 import { applyShadows, createRope, createTube } from '../utils/geometry';
 import { mulberry32 } from '../utils/noise';
+import { createLeafCardCloud } from '../utils/vegetation';
 import { TREEHOUSE, terrainHeight } from '../utils/terrain';
 
 export interface TreehouseSystem {
@@ -164,10 +165,22 @@ export function createTreehouse(
       index % 3 === 0 ? materials.leafDark : materials.leaf,
     );
     canopy.position.set(x, y, z);
-    canopy.scale.set(scale * (0.9 + canopyRandom() * 0.3), scale * 0.72, scale);
+    canopy.scale.set(
+      scale * (0.76 + canopyRandom() * 0.24),
+      scale * 0.58,
+      scale * 0.8,
+    );
     canopy.rotation.set(canopyRandom() * 2, canopyRandom() * 6, canopyRandom() * 2);
     treeGroup.add(canopy);
   });
+  treeGroup.add(
+    createLeafCardCloud(
+      materials.leafCard,
+      canopyPositions,
+      quality === 'ultra' ? 118 : 84,
+      913,
+    ),
+  );
 
   // Hanging vines and small tree lanterns.
   for (let i = 0; i < 9; i += 1) {

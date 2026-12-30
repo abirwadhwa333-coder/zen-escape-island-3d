@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { MaterialSet } from '../utils/materials';
 import type { ProceduralTextures } from '../utils/proceduralTextures';
 import type { QualityPreset } from '../types';
-import { fbm2D, mulberry32 } from '../utils/noise';
+import { clamp, fbm2D, mulberry32, smoothstep } from '../utils/noise';
 import {
   BUDDHA,
   CHESS,
@@ -111,13 +111,14 @@ export function createTerrain(
 
   const normal = geometry.attributes.normal as THREE.BufferAttribute;
   const colors = new Float32Array(position.count * 3);
+  const biomes = new Float32Array(position.count * 3);
 
-  const sand = new THREE.Color(0xdcc48f);
-  const wetSand = new THREE.Color(0xa9b19a);
-  const seabed = new THREE.Color(0x42666a);
-  const grassTone = new THREE.Color(0x789a50);
-  const deepGrass = new THREE.Color(0x4b703f);
-  const moss = new THREE.Color(0x5f8046);
+  const sand = new THREE.Color(0xd8c190);
+  const wetSand = new THREE.Color(0x8f9685);
+  const seabed = new THREE.Color(0x3e6062);
+  const grassTone = new THREE.Color(0x7b9a52);
+  const deepGrass = new THREE.Color(0x486e3c);
+  const moss = new THREE.Color(0x5c7d45);
   const rock = new THREE.Color(0x8d897d);
 
   for (let i = 0; i < position.count; i += 1) {
@@ -128,99 +129,146 @@ export function createTerrain(
     const variation = fbm2D(x * 0.16 + 3.1, z * 0.16 + 7.4, 3);
 
     let color: [number, number, number];
+    let grassWeight = 0;
+    let rockWeight = 0;
+    let wetWeight = 0;
+
     if (y < -0.15) {
       color = mixColor(wetSand, seabed, Math.min(1, (-y - 0.15) / 7.2));
-    } else if (y < 0.95) {
-      color = mixColor(wetSand, sand, Math.min(1, (y + 0.15) / 0.9));
-    } else if (y < 2.8) {
-      const t = Math.min(1, (y - 0.95) / 1.8 + (variation - 0.5) * 0.5);
-      color = mixColor(sand, grassTone, t);
+      wetWeight = 1;
+    } else if (y < 1.05) {
+      color = mixColor(wetSand, sand, clamp((y + 0.15) / 1.0, 0, 1));
+      wetWeight = 1 - smoothstep(0.15, 1.05, y + (variation - 0.5) * 0.35);
+    } else if (y < 3.1) {
+      const t = clamp((y - 1.05) / 2.05 + (variation - 0.5) * 0.75, 0, 1);
+      color = mixColor(sand, grassTone, smoothstep(0.08, 0.88, t));
+      grassWeight = smoothstep(0.12, 0.92, t);
     } else {
-      color = mixColor(grassTone, deepGrass, Math.min(1, (y - 2.8) / 5.5 + (variation - 0.5) * 0.35));
+      color = mixColor(
+        grassTone,
+        deepGrass,
+        clamp((y - 3.1) / 5.5 + (variation - 0.5) * 0.45, 0, 1),
+      );
+      grassWeight = 1;
     }
 
     if (Math.hypot(x - TREEHOUSE.x, z - TREEHOUSE.z) < 5.6) {
-      color = mixColor(
-        new THREE.Color(color[0], color[1], color[2]),
-        moss,
-        0.45,
-      );
+      color = mixColor(new THREE.Color(color[0], color[1], color[2]), moss, 0.4);
+      grassWeight = Math.max(grassWeight, 0.65);
     }
 
     if (isInsideLagoon(x, z, 0.6)) {
-      color = mixColor(seabed, new THREE.Color(0x355a5c), 0.4);
+      color = mixColor(seabed, new THREE.Color(0x31575a), 0.4);
+      grassWeight = 0;
+      wetWeight = 0.72;
     }
 
-    if (slope < 0.82) {
-      const t = Math.min(1, (0.82 - slope) / 0.28);
-      color = mixColor(
-        new THREE.Color(color[0], color[1], color[2]),
-        rock,
-        t * 0.72,
-      );
+    // Exposed rock on steep faces and a little on the highest crags.
+    if (slope < 0.86) {
+      const t = clamp((0.86 - slope) / 0.3, 0, 1);
+      color = mixColor(new THREE.Color(color[0], color[1], color[2]), rock, t * 0.78);
+      rockWeight = smoothstep(0.08, 0.9, t);
+      grassWeight *= 1 - rockWeight;
+      wetWeight *= 1 - rockWeight * 0.5;
+    } else if (y > 8.2 && variation > 0.58) {
+      rockWeight = smoothstep(0.58, 0.78, variation) * 0.45;
     }
 
     colors[i * 3] = color[0];
     colors[i * 3 + 1] = color[1];
     colors[i * 3 + 2] = color[2];
+    biomes[i * 3] = grassWeight;
+    biomes[i * 3 + 1] = rockWeight;
+    biomes[i * 3 + 2] = wetWeight;
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aBiome', new THREE.BufferAttribute(biomes, 3));
 
-  const detailMap = textures.detail.clone();
-  detailMap.repeat.set(28, 28);
-  detailMap.needsUpdate = true;
   const detailNormal = textures.detailNormal.clone();
-  detailNormal.repeat.set(26, 26);
+  detailNormal.repeat.set(30, 30);
   detailNormal.needsUpdate = true;
   const roughnessMap = textures.roughness.clone();
   roughnessMap.repeat.set(18, 18);
   roughnessMap.needsUpdate = true;
 
+  // Height, slope and wetness are precomputed per vertex as a biome mask, then
+  // blended in world space with the sand, grass and rock textures so cliffs
+  // stretch their grain vertically instead of looking painted on.
+  const biomeUniforms = {
+    uSandMap: { value: textures.sand },
+    uGrassMap: { value: textures.grass },
+    uRockMap: { value: textures.rock },
+  };
   const terrainMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    map: detailMap,
     normalMap: detailNormal,
-    normalScale: new THREE.Vector2(0.72, 0.72),
+    normalScale: new THREE.Vector2(1.15, 1.15),
     roughnessMap,
     roughness: 0.95,
     metalness: 0.0,
   });
+  terrainMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.uSandMap = biomeUniforms.uSandMap;
+    shader.uniforms.uGrassMap = biomeUniforms.uGrassMap;
+    shader.uniforms.uRockMap = biomeUniforms.uRockMap;
+
+    shader.vertexShader =
+      /* glsl */ `
+        attribute vec3 aBiome;
+        varying vec3 vBiome;
+        varying vec3 vTerrainWorld;
+        varying vec3 vTerrainNormal;
+      ` + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        /* glsl */ `
+          #include <begin_vertex>
+          vBiome = aBiome;
+          vTerrainWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          vTerrainNormal = normalize(mat3(modelMatrix) * objectNormal);
+        `,
+      );
+
+    shader.fragmentShader =
+      /* glsl */ `
+        uniform sampler2D uSandMap;
+        uniform sampler2D uGrassMap;
+        uniform sampler2D uRockMap;
+        varying vec3 vBiome;
+        varying vec3 vTerrainWorld;
+        varying vec3 vTerrainNormal;
+      ` + shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        /* glsl */ `
+          vec3 terrainWorld = vTerrainWorld;
+          vec3 terrainNormal = normalize(vTerrainNormal);
+          vec3 sandTex = texture2D(uSandMap, terrainWorld.xz * 0.105).rgb * 1.32;
+          vec3 grassTex = texture2D(uGrassMap, terrainWorld.xz * 0.155).rgb * 1.46;
+          vec2 rockUv = vec2(
+            terrainWorld.x + terrainWorld.y * 0.72,
+            terrainWorld.z + terrainWorld.y * 0.52
+          );
+          vec3 rockTex = texture2D(uRockMap, rockUv * 0.11).rgb * 1.62;
+
+          float grassMask = clamp(vBiome.x, 0.0, 1.0);
+          float rockMask = clamp(vBiome.y, 0.0, 1.0);
+          float wetMask = clamp(vBiome.z, 0.0, 1.0);
+          float steepness = 1.0 - clamp(terrainNormal.y, 0.0, 1.0);
+          rockMask = clamp(rockMask + steepness * 0.35, 0.0, 1.0);
+
+          vec3 surface = mix(sandTex, grassTex, grassMask);
+          surface = mix(surface, rockTex, rockMask);
+          surface *= mix(0.86, 1.08, clamp(vColor.g, 0.0, 1.0));
+          surface *= mix(1.0, 0.7, wetMask * (1.0 - rockMask * 0.45));
+          diffuseColor.rgb *= surface;
+        `,
+      );
+  };
+  terrainMaterial.customProgramCacheKey = () => 'zen-terrain-biome-v1';
 
   const terrainMesh = new THREE.Mesh(geometry, terrainMaterial);
   terrainMesh.receiveShadow = true;
   terrainMesh.castShadow = false;
   group.add(terrainMesh);
-
-  // Two soft surf lines tracing the elliptical shoreline.
-  const foamMaterialA = new THREE.MeshBasicMaterial({
-    color: 0xfff6e8,
-    transparent: true,
-    opacity: 0.25,
-    depthWrite: false,
-  });
-  const foamMaterialB = new THREE.MeshBasicMaterial({
-    color: 0xfff6e8,
-    transparent: true,
-    opacity: 0.13,
-    depthWrite: false,
-  });
-  for (const [rx, rz, radius, material] of [
-    [29.6, 25.2, 0.1, foamMaterialA],
-    [31.4, 26.9, 0.075, foamMaterialB],
-  ] as Array<[number, number, number, THREE.Material]>) {
-    const points: THREE.Vector3[] = [];
-    for (let i = 0; i < 128; i += 1) {
-      const angle = (i / 128) * Math.PI * 2;
-      points.push(new THREE.Vector3(Math.cos(angle) * rx, 0.08, Math.sin(angle) * rz));
-    }
-    const curve = new THREE.CatmullRomCurve3(points, true);
-    const foam = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 160, radius, 4, true),
-      material,
-    );
-    foam.renderOrder = 1;
-    group.add(foam);
-  }
 
   const palms: PalmTree[] = [];
 
@@ -351,10 +399,21 @@ export function createTerrain(
     group.add(rock);
   });
 
-  // Wind-swept instanced grass.
-  const grassCount = quality === 'ultra' ? 9500 : 5200;
-  const grassGeometry = new THREE.PlaneGeometry(0.075, 0.62, 1, 3);
-  grassGeometry.translate(0, 0.31, 0);
+  // Wind-swept instanced grass with tapered, curved blades.
+  const grassCount = quality === 'ultra' ? 14000 : 7600;
+  const grassGeometry = new THREE.PlaneGeometry(0.082, 0.68, 1, 4);
+  {
+    const bladePosition = grassGeometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < bladePosition.count; i += 1) {
+      const t = clamp(bladePosition.getY(i) / 0.68 + 0.5, 0, 1);
+      bladePosition.setX(i, bladePosition.getX(i) * (1.0 - t * 0.86));
+      bladePosition.setZ(i, t * t * 0.095);
+      bladePosition.setY(i, bladePosition.getY(i) + 0.34);
+    }
+    bladePosition.needsUpdate = true;
+    grassGeometry.computeVertexNormals();
+  }
+  grassGeometry.translate(0, 0.0, 0.0);
   const grassMaterial = materials.grassBlade.clone();
   const windUniform = { value: 0 };
   grassMaterial.onBeforeCompile = (shader) => {
@@ -371,12 +430,13 @@ export function createTerrain(
           float windBend =
             sin(uWindTime * 1.8 + windPhase) * 0.16 +
             sin(uWindTime * 3.1 + windPhase * 2.1) * 0.05;
-          float grassFactor = clamp(position.y / 0.62, 0.0, 1.0);
+          float grassFactor = clamp(position.y / 0.68, 0.0, 1.0);
           transformed.x += windBend * grassFactor;
+          transformed.x += sin(uWindTime * 2.4 + windPhase * 1.7) * 0.035 * grassFactor * grassFactor;
         `,
       );
   };
-  grassMaterial.customProgramCacheKey = () => 'zen-grass-wind-v1';
+  grassMaterial.customProgramCacheKey = () => 'zen-grass-wind-v3';
 
   const grass = new THREE.InstancedMesh(grassGeometry, grassMaterial, grassCount);
   grass.castShadow = false;
@@ -394,18 +454,18 @@ export function createTerrain(
     const x = Math.cos(angle) * radius * 1.08;
     const z = Math.sin(angle) * radius * 0.92;
     const y = terrainHeight(x, z);
-    if (y < 1.15 || y > 7.2) continue;
+    if (y < 1.12 || y > 7.6) continue;
     if (isReserved(x, z, 0.25)) continue;
-    if (fbm2D(x * 0.18 + 21, z * 0.18 + 4, 2) < 0.36) continue;
+    if (fbm2D(x * 0.18 + 21, z * 0.18 + 4, 2) < 0.33) continue;
 
-    const scale = 0.55 + grassRandom() * 0.9;
+    const scale = 0.5 + grassRandom() * 0.82;
     dummy.position.set(x, y - 0.02, z);
     dummy.rotation.set(0, grassRandom() * Math.PI * 2, 0);
-    dummy.scale.set(scale, scale * (0.85 + grassRandom() * 0.4), scale);
+    dummy.scale.set(scale * (0.9 + grassRandom() * 0.35), scale * (0.8 + grassRandom() * 0.45), scale);
     dummy.updateMatrix();
     grass.setMatrixAt(grassIndex, dummy.matrix);
     const tone = grassRandom();
-    grassColor.setRGB(0.25 + tone * 0.18, 0.43 + tone * 0.2, 0.19 + tone * 0.12);
+    grassColor.setRGB(0.4 + tone * 0.22, 0.52 + tone * 0.22, 0.3 + tone * 0.15);
     grass.setColorAt(grassIndex, grassColor);
     grassIndex += 1;
   }

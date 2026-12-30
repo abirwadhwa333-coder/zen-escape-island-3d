@@ -33,8 +33,8 @@ export const TENNIS = {
 };
 
 export const BUDDHA = {
-  x: -12.2,
-  z: -14.8,
+  x: -12.9,
+  z: -11.0,
   groundY: 3.6,
 };
 
@@ -71,8 +71,10 @@ function flatten(
  * landmark placement and camera collision so nothing floats or clips.
  */
 export function terrainHeight(x: number, z: number): number {
+  // A broad, gentle shelf: the island slopes down to the sea over many metres
+  // instead of dropping off like a raised platform.
   const radius = Math.sqrt((x / 34) ** 2 + (z / 29) ** 2);
-  const island = 1 - smoothstep(0.72, 1.0, radius);
+  const island = 1 - smoothstep(0.58, 1.48, radius);
 
   let height = -8.5 + 12.9 * island;
   height += (fbm2D(x * 0.075 + 11.3, z * 0.075 + 4.7, 4) - 0.5) * 2.4 * island;
@@ -83,6 +85,12 @@ export function terrainHeight(x: number, z: number): number {
   height += 5.2 * Math.exp(-((x + 12) ** 2 + (z + 21) ** 2) / 45);
   // A soft central knoll.
   height += 1.1 * Math.exp(-((x - 1) ** 2 + (z + 2) ** 2) / 90);
+
+  // A broad sandy shelf rings the island. The inner slopes blend into it,
+  // giving the beach a gentle walkable apron instead of a vertical cliff.
+  const shelfBlend = smoothstep(0.78, 0.84, radius);
+  const shelfHeight = 1.5 * (1 - smoothstep(0.82, 0.97, radius)) - 0.3;
+  height = lerp(height, shelfHeight, shelfBlend);
 
   // Hand-graded terraces for the landmarks.
   height = flatten(height, x, z, CHESS.x, CHESS.z, 5.2, CHESS.groundY, 0.95);
@@ -96,6 +104,10 @@ export function terrainHeight(x: number, z: number): number {
   const lagoonDistance = Math.hypot(x - LAGOON.x, z - LAGOON.z);
   const carve = 1 - smoothstep(LAGOON.radius * 0.55, LAGOON.radius * 1.12, lagoonDistance);
   height = lerp(height, LAGOON.bedY, carve);
+
+  // Once past the beach, the shelf drops quickly into deep water. This keeps
+  // the reef and dive camera clear of the island's own terrain.
+  height -= 10.0 * smoothstep(0.88, 1.0, radius);
 
   return height;
 }

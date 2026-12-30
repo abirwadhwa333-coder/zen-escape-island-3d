@@ -19,9 +19,9 @@ export interface UnderwaterSystem {
 function seabedHeight(x: number, z: number): number {
   const dunes = 0.42 * Math.sin(x * 0.17) * Math.cos(z * 0.14);
   const noise = 0.34 * fbm2D(x * 0.075 + 3.2, z * 0.075 + 7.4, 3);
-  const mainReef = 1.3 * Math.exp(-(x * x + (z - 29) ** 2) / 135);
-  const leftReef = 0.7 * Math.exp(-((x + 11) ** 2 + (z - 27) ** 2) / 42);
-  const rightReef = 0.7 * Math.exp(-((x - 11) ** 2 + (z - 28) ** 2) / 42);
+  const mainReef = 1.35 * Math.exp(-(x * x + (z - 33) ** 2) / 150);
+  const leftReef = 0.75 * Math.exp(-((x + 11) ** 2 + (z - 32) ** 2) / 48);
+  const rightReef = 0.75 * Math.exp(-((x - 11) ** 2 + (z - 33) ** 2) / 48);
   return -9.65 + dunes + noise + mainReef + leftReef + rightReef;
 }
 
@@ -113,7 +113,7 @@ export function createUnderwaterWorld(
     normalScale: new THREE.Vector2(1.1, 1.1),
     roughness: 0.86,
   });
-  const brainCount = quality === 'ultra' ? 34 : 24;
+  const brainCount = quality === 'ultra' ? 66 : 46;
   const brainCorals = new THREE.InstancedMesh(brainGeometry, brainMaterial, brainCount);
   brainCorals.frustumCulled = false;
 
@@ -124,7 +124,7 @@ export function createUnderwaterWorld(
     roughness: 0.68,
     metalness: 0.02,
   });
-  const staghornCount = quality === 'ultra' ? 240 : 150;
+  const staghornCount = quality === 'ultra' ? 440 : 290;
   const staghornCorals = new THREE.InstancedMesh(staghornGeometry, staghornMaterial, staghornCount);
   staghornCorals.frustumCulled = false;
 
@@ -136,14 +136,14 @@ export function createUnderwaterWorld(
     transparent: true,
     opacity: 0.86,
   });
-  const fanCount = quality === 'ultra' ? 24 : 16;
+  const fanCount = quality === 'ultra' ? 44 : 30;
   const seaFans = new THREE.InstancedMesh(fanGeometry, fanMaterial, fanCount);
   seaFans.frustumCulled = false;
 
   const tubeGeometry = new THREE.CylinderGeometry(0.11, 0.17, 1, 8, 1);
   tubeGeometry.translate(0, 0.5, 0);
   const tubeMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
-  const tubeCount = quality === 'ultra' ? 72 : 44;
+  const tubeCount = quality === 'ultra' ? 136 : 88;
   const tubeCorals = new THREE.InstancedMesh(tubeGeometry, tubeMaterial, tubeCount);
   tubeCorals.frustumCulled = false;
 
@@ -158,14 +158,14 @@ export function createUnderwaterWorld(
   const coralRandom = mulberry32(6262);
 
   const reefCenters: Array<[number, number, number]> = [
-    [0, 29, 8.2],
-    [-11, 27, 5.6],
-    [11, 28, 6.0],
-    [-4, 23, 4.2],
-    [6, 24, 4.6],
-    [0, 36, 5.5],
-    [-17, 31, 4.5],
-    [17, 32, 4.6],
+    [0, 33.2, 7.6],
+    [-11, 32.5, 5.4],
+    [11, 33.0, 5.6],
+    [-5, 36.0, 4.2],
+    [6, 35.5, 4.4],
+    [0, 40.0, 5.0],
+    [-17, 36.0, 4.2],
+    [17, 37.0, 4.2],
   ];
 
   const pickReefPoint = (): [number, number] => {
@@ -178,9 +178,9 @@ export function createUnderwaterWorld(
   // Brain corals.
   for (let i = 0; i < brainCount; i += 1) {
     const [x, z] = pickReefPoint();
-    const sx = 0.55 + coralRandom() * 0.85;
-    const sy = 0.42 + coralRandom() * 0.55;
-    const sz = 0.55 + coralRandom() * 0.85;
+    const sx = 0.78 + coralRandom() * 1.15;
+    const sy = 0.58 + coralRandom() * 0.68;
+    const sz = 0.78 + coralRandom() * 1.15;
     dummy.position.set(x, seabedHeight(x, z) + sy * 0.4, z);
     dummy.rotation.set(coralRandom() * 0.4, coralRandom() * Math.PI * 2, coralRandom() * 0.3);
     dummy.scale.set(sx, sy, sz);
@@ -200,19 +200,19 @@ export function createUnderwaterWorld(
     clusterAttempts += 1;
     const [x, z] = pickReefPoint();
     const baseY = seabedHeight(x, z);
-    const branches = 4 + Math.floor(coralRandom() * 4);
+    const branches = 5 + Math.floor(coralRandom() * 4);
     const hue = staghornPalette[Math.floor(coralRandom() * staghornPalette.length)];
     for (let b = 0; b < branches && branchIndex < staghornCount; b += 1) {
       const angle = (b / branches) * Math.PI * 2 + coralRandom() * 0.8;
-      const spread = b === 0 ? 0 : 0.16 + coralRandom() * 0.28;
-      const height = 1.0 + coralRandom() * 1.35;
+      const spread = b === 0 ? 0 : 0.2 + coralRandom() * 0.34;
+      const height = 1.35 + coralRandom() * 1.6;
       dummy.position.set(x + Math.cos(angle) * 0.12, baseY, z + Math.sin(angle) * 0.12);
       dummy.rotation.set(
         Math.cos(angle) * spread + (coralRandom() - 0.5) * 0.2,
         0,
         Math.sin(angle) * spread + (coralRandom() - 0.5) * 0.2,
       );
-      dummy.scale.set(0.8 + coralRandom() * 0.5, height, 0.8 + coralRandom() * 0.5);
+      dummy.scale.set(1.0 + coralRandom() * 0.6, height, 1.0 + coralRandom() * 0.6);
       dummy.updateMatrix();
       staghornCorals.setMatrixAt(branchIndex, dummy.matrix);
       color.setHex(hue);
@@ -229,7 +229,7 @@ export function createUnderwaterWorld(
   // Delicate sea fans.
   for (let i = 0; i < fanCount; i += 1) {
     const [x, z] = pickReefPoint();
-    const scale = 0.7 + coralRandom() * 0.72;
+    const scale = 1.05 + coralRandom() * 0.95;
     dummy.position.set(x, seabedHeight(x, z) + 0.05, z);
     dummy.rotation.set((coralRandom() - 0.5) * 0.24, coralRandom() * Math.PI * 2, (coralRandom() - 0.5) * 0.2);
     dummy.scale.set(scale, scale, scale);
@@ -249,15 +249,15 @@ export function createUnderwaterWorld(
     clusterAttempts += 1;
     const [x, z] = pickReefPoint();
     const baseY = seabedHeight(x, z);
-    const tubes = 3 + Math.floor(coralRandom() * 4);
+    const tubes = 4 + Math.floor(coralRandom() * 4);
     const hue = tubePalette[Math.floor(coralRandom() * tubePalette.length)];
     for (let t = 0; t < tubes && tubeIndex < tubeCount; t += 1) {
       const angle = coralRandom() * Math.PI * 2;
-      const distance = coralRandom() * 0.3;
-      const height = 0.45 + coralRandom() * 0.95;
+      const distance = coralRandom() * 0.34;
+      const height = 0.65 + coralRandom() * 1.1;
       dummy.position.set(x + Math.cos(angle) * distance, baseY, z + Math.sin(angle) * distance);
       dummy.rotation.set((coralRandom() - 0.5) * 0.26, coralRandom() * Math.PI * 2, (coralRandom() - 0.5) * 0.26);
-      dummy.scale.set(0.75 + coralRandom() * 0.55, height, 0.75 + coralRandom() * 0.55);
+      dummy.scale.set(0.88 + coralRandom() * 0.6, height, 0.88 + coralRandom() * 0.6);
       dummy.updateMatrix();
       tubeCorals.setMatrixAt(tubeIndex, dummy.matrix);
       color.setHex(hue);
@@ -272,8 +272,18 @@ export function createUnderwaterWorld(
   group.add(tubeCorals);
 
   // --- Swaying kelp forest (vertex shader wind) -------------------------
-  const kelpGeometry = new THREE.PlaneGeometry(0.3, 4.2, 1, 12);
-  kelpGeometry.translate(0, 2.1, 0);
+  const kelpGeometry = new THREE.PlaneGeometry(0.36, 4.4, 2, 14);
+  {
+    const kelpPosition = kelpGeometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < kelpPosition.count; i += 1) {
+      const t = kelpPosition.getY(i) / 4.4 + 0.5;
+      kelpPosition.setX(i, kelpPosition.getX(i) * (1.0 - t * 0.52));
+      kelpPosition.setZ(i, t * t * 0.3);
+    }
+    kelpPosition.needsUpdate = true;
+    kelpGeometry.computeVertexNormals();
+  }
+  kelpGeometry.translate(0, 2.2, 0);
   const kelpMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.78,
@@ -301,7 +311,7 @@ export function createUnderwaterWorld(
   };
   kelpMaterial.customProgramCacheKey = () => 'zen-kelp-wind-v1';
 
-  const kelpCount = quality === 'ultra' ? 78 : 48;
+  const kelpCount = quality === 'ultra' ? 112 : 72;
   const kelp = new THREE.InstancedMesh(kelpGeometry, kelpMaterial, kelpCount);
   kelp.frustumCulled = false;
   const kelpRandom = mulberry32(7272);
@@ -313,8 +323,8 @@ export function createUnderwaterWorld(
     const angle = kelpRandom() * Math.PI * 2;
     const radius = 6 + kelpRandom() * 15;
     const x = Math.cos(angle) * radius;
-    const z = 29 + Math.sin(angle) * radius * 0.75;
-    if (Math.hypot(x, z - 29) < 8 && kelpRandom() < 0.55) continue;
+    const z = 34 + Math.sin(angle) * radius * 0.75;
+    if (Math.hypot(x, z - 34) < 7 && kelpRandom() < 0.5) continue;
     const baseY = seabedHeight(x, z);
     const heightScale = 0.65 + kelpRandom() * 0.75;
     dummy.position.set(x, baseY, z);
@@ -336,7 +346,7 @@ export function createUnderwaterWorld(
     uniforms: {
       uTime: { value: 0 },
       uIntensity: { value: 0 },
-      uColor: { value: new THREE.Color(0x9fe8ff) },
+      uColor: { value: new THREE.Color(0x8cdcff) },
     },
     vertexShader: GODRAY_VERTEX,
     fragmentShader: GODRAY_FRAGMENT,
@@ -347,10 +357,10 @@ export function createUnderwaterWorld(
   });
   const rayRandom = mulberry32(8181);
   const godRays: THREE.Mesh[] = [];
-  for (let i = 0; i < 14; i += 1) {
-    const width = 2.8 + rayRandom() * 4.2;
+  for (let i = 0; i < 10; i += 1) {
+    const width = 2.2 + rayRandom() * 3.2;
     const ray = new THREE.Mesh(new THREE.PlaneGeometry(width, 18, 1, 1), godRayMaterial);
-    ray.position.set(-20 + i * 3.1 + (rayRandom() - 0.5) * 1.5, -4.2, 18.5 + rayRandom() * 18);
+    ray.position.set(-21 + i * 4.6 + (rayRandom() - 0.5) * 1.6, -4.2, 28 + rayRandom() * 19);
     ray.rotation.z = -0.34 + rayRandom() * 0.16;
     ray.rotation.y = (rayRandom() - 0.5) * 0.22;
     ray.userData.baseZ = ray.rotation.z;
@@ -362,9 +372,9 @@ export function createUnderwaterWorld(
 
   // --- Plankton and bubbles ---------------------------------------------
   const plankton = createDriftParticles({
-    origin: new THREE.Vector3(0, -4.3, 29),
-    area: new THREE.Vector3(46, 8.5, 32),
-    count: quality === 'ultra' ? 560 : 320,
+    origin: new THREE.Vector3(0, -4.3, 34),
+    area: new THREE.Vector3(44, 7.5, 28),
+    count: quality === 'ultra' ? 560 : 340,
     size: 3.4,
     color: 0x9ff5e8,
     rise: 0.018,
@@ -373,9 +383,9 @@ export function createUnderwaterWorld(
     seed: 501,
   });
   const bubbles = createBubbles({
-    origin: new THREE.Vector3(0, -4.6, 29),
-    area: new THREE.Vector3(32, 8.5, 25),
-    count: quality === 'ultra' ? 130 : 74,
+    origin: new THREE.Vector3(0, -4.6, 34),
+    area: new THREE.Vector3(30, 8.0, 22),
+    count: quality === 'ultra' ? 130 : 78,
     size: 14,
     color: 0xaaf5ff,
     intensity: 0,
@@ -384,7 +394,7 @@ export function createUnderwaterWorld(
   group.add(plankton.points, bubbles.points);
 
   const reefLight = new THREE.PointLight(0x86e8e0, 0, 46, 2);
-  reefLight.position.set(0, -2.0, 29);
+  reefLight.position.set(-2, -2.2, 34);
   group.add(reefLight);
 
   return {
@@ -398,12 +408,12 @@ export function createUnderwaterWorld(
       kelpTime.value = elapsed;
 
       godRayMaterial.uniforms.uTime.value = elapsed;
-      godRayMaterial.uniforms.uIntensity.value = mix * 0.95;
+      godRayMaterial.uniforms.uIntensity.value = mix * 0.58;
       plankton.material.uniforms.uTime.value = elapsed;
-      plankton.setIntensity(mix * 0.86);
+      plankton.setIntensity(mix * 0.78);
       bubbles.material.uniforms.uTime.value = elapsed;
-      bubbles.setIntensity(mix * 0.8);
-      reefLight.intensity = mix * 2.4;
+      bubbles.setIntensity(mix * 0.7);
+      reefLight.intensity = mix * 1.85;
 
       // Calm, barely perceptible shimmer of the light shafts.
       godRays.forEach((ray, index) => {

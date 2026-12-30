@@ -25,6 +25,7 @@ export interface MaterialSet {
   thatch: THREE.MeshStandardMaterial;
   leaf: THREE.MeshStandardMaterial;
   leafDark: THREE.MeshStandardMaterial;
+  leafCard: THREE.MeshStandardMaterial;
   palmLeaf: THREE.MeshStandardMaterial;
   moss: THREE.MeshStandardMaterial;
   terracotta: THREE.MeshStandardMaterial;
@@ -194,6 +195,16 @@ export function createMaterials(textures: ProceduralTextures): MaterialSet {
     side: THREE.DoubleSide,
   });
 
+  const leafCard = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.leafSpray,
+    alphaTest: 0.38,
+    roughness: 0.8,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+    vertexColors: true,
+  });
+
   const palmLeaf = new THREE.MeshStandardMaterial({
     color: 0x578e3e,
     roughness: 0.78,
@@ -318,11 +329,11 @@ export function createMaterials(textures: ProceduralTextures): MaterialSet {
   });
 
   const buddhaStone = new THREE.MeshStandardMaterial({
-    color: 0xa6a58f,
+    color: 0xb8b3a0,
     map: rockMap,
     normalMap: rockNormal,
-    normalScale: new THREE.Vector2(0.65, 0.65),
-    roughness: 0.96,
+    normalScale: new THREE.Vector2(0.58, 0.58),
+    roughness: 0.94,
   });
 
   const boatWood = new THREE.MeshStandardMaterial({
@@ -414,6 +425,7 @@ export function createMaterials(textures: ProceduralTextures): MaterialSet {
     thatch,
     leaf,
     leafDark,
+    leafCard,
     palmLeaf,
     moss,
     terracotta,

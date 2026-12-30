@@ -63,27 +63,27 @@ export interface TimePalette {
 const PALETTE_KEYS: PaletteKey[] = [
   {
     t: 0,
-    top: 0x4f7fb8,
-    horizon: 0xffb07a,
-    bottom: 0x2a3a55,
-    sunColor: 0xffc48a,
-    cloud: 0xffd6b0,
-    fog: 0xffc9a0,
-    waterDeep: 0x0b4f6c,
-    waterShallow: 0x2fa7a0,
-    foam: 0xfff0dc,
-    hemiSky: 0xbfd8ff,
-    hemiGround: 0x6b5a4a,
-    sunElevation: 8,
+    top: 0x35689e,
+    horizon: 0xff9f70,
+    bottom: 0x1d2c44,
+    sunColor: 0xffbd84,
+    cloud: 0xffd2ae,
+    fog: 0xf2bd96,
+    waterDeep: 0x062c4a,
+    waterShallow: 0x269694,
+    foam: 0xf5efe5,
+    hemiSky: 0xb4d0fb,
+    hemiGround: 0x534738,
+    sunElevation: 7,
     sunAzimuth: -108,
-    sunIntensity: 2.2,
-    hemiIntensity: 0.85,
-    ambientIntensity: 0.22,
-    fogDensity: 0.0018,
-    exposure: 1.05,
-    bloom: 0.34,
-    bloomThreshold: 0.84,
-    lantern: 0.38,
+    sunIntensity: 2.35,
+    hemiIntensity: 0.72,
+    ambientIntensity: 0.16,
+    fogDensity: 0.0016,
+    exposure: 1.02,
+    bloom: 0.27,
+    bloomThreshold: 0.89,
+    lantern: 0.36,
     stars: 0.03,
     firefly: 0,
     night: 0,
@@ -91,82 +91,82 @@ const PALETTE_KEYS: PaletteKey[] = [
   },
   {
     t: 0.35,
-    top: 0x3d78b8,
-    horizon: 0xffc27a,
-    bottom: 0x4a5a6a,
-    sunColor: 0xffd29a,
-    cloud: 0xffe0b8,
-    fog: 0xffd7a8,
-    waterDeep: 0x0a5570,
-    waterShallow: 0x35b5a8,
-    foam: 0xfff4e4,
-    hemiSky: 0xcfe4ff,
-    hemiGround: 0x7a6248,
-    sunElevation: 15,
-    sunAzimuth: -118,
-    sunIntensity: 3.1,
-    hemiIntensity: 0.92,
-    ambientIntensity: 0.24,
-    fogDensity: 0.0014,
-    exposure: 1.12,
-    bloom: 0.46,
-    bloomThreshold: 0.82,
-    lantern: 0.55,
+    top: 0x2d659f,
+    horizon: 0xffb576,
+    bottom: 0x2d4257,
+    sunColor: 0xffd0a0,
+    cloud: 0xffe0bd,
+    fog: 0xe4c19c,
+    waterDeep: 0x05294a,
+    waterShallow: 0x279997,
+    foam: 0xf6efe1,
+    hemiSky: 0xb9d7ff,
+    hemiGround: 0x63523e,
+    sunElevation: 13,
+    sunAzimuth: -116,
+    sunIntensity: 3.15,
+    hemiIntensity: 0.78,
+    ambientIntensity: 0.17,
+    fogDensity: 0.0013,
+    exposure: 1.04,
+    bloom: 0.28,
+    bloomThreshold: 0.9,
+    lantern: 0.52,
     stars: 0,
     firefly: 0,
-    night: 0.05,
+    night: 0.04,
     waveScale: 1.0,
   },
   {
     t: 0.68,
-    top: 0x1b2a5e,
-    horizon: 0xe8796a,
-    bottom: 0x1a1f3a,
-    sunColor: 0xff8a5c,
-    cloud: 0xd88a8a,
-    fog: 0x8a6a8a,
-    waterDeep: 0x0a2f4a,
-    waterShallow: 0x1f6f7a,
-    foam: 0xffd8cc,
-    hemiSky: 0x6a78b8,
-    hemiGround: 0x3a3048,
+    top: 0x172348,
+    horizon: 0xe67562,
+    bottom: 0x101528,
+    sunColor: 0xff8d5e,
+    cloud: 0xc47b80,
+    fog: 0x765a76,
+    waterDeep: 0x071c33,
+    waterShallow: 0x1a6470,
+    foam: 0xf0d5c8,
+    hemiSky: 0x5a69a4,
+    hemiGround: 0x2b2636,
     sunElevation: -2,
     sunAzimuth: -128,
-    sunIntensity: 0.85,
-    hemiIntensity: 0.58,
-    ambientIntensity: 0.2,
-    fogDensity: 0.0022,
-    exposure: 1.0,
-    bloom: 0.78,
-    bloomThreshold: 0.72,
+    sunIntensity: 0.8,
+    hemiIntensity: 0.5,
+    ambientIntensity: 0.16,
+    fogDensity: 0.0019,
+    exposure: 0.98,
+    bloom: 0.6,
+    bloomThreshold: 0.78,
     lantern: 1.0,
-    stars: 0.55,
-    firefly: 0.82,
-    night: 0.66,
+    stars: 0.58,
+    firefly: 0.84,
+    night: 0.68,
     waveScale: 0.85,
   },
   {
     t: 1,
-    top: 0x050a1e,
-    horizon: 0x16264a,
-    bottom: 0x03050f,
-    sunColor: 0x9fb8ff,
-    cloud: 0x2a3a5a,
-    fog: 0x0a1228,
-    waterDeep: 0x061a30,
-    waterShallow: 0x123a52,
-    foam: 0xa8c8d8,
-    hemiSky: 0x2a3a6a,
-    hemiGround: 0x101828,
-    sunElevation: -28,
+    top: 0x040817,
+    horizon: 0x132144,
+    bottom: 0x02040c,
+    sunColor: 0x9bb6ff,
+    cloud: 0x26324f,
+    fog: 0x081124,
+    waterDeep: 0x031428,
+    waterShallow: 0x0c2b3d,
+    foam: 0x97b7cb,
+    hemiSky: 0x24345e,
+    hemiGround: 0x0c1320,
+    sunElevation: -27,
     sunAzimuth: -142,
-    sunIntensity: 0.38,
-    hemiIntensity: 0.38,
-    ambientIntensity: 0.14,
-    fogDensity: 0.0025,
-    exposure: 0.96,
-    bloom: 0.94,
-    bloomThreshold: 0.62,
+    sunIntensity: 0.36,
+    hemiIntensity: 0.3,
+    ambientIntensity: 0.1,
+    fogDensity: 0.0023,
+    exposure: 0.92,
+    bloom: 0.76,
+    bloomThreshold: 0.7,
     lantern: 1.0,
     stars: 1.0,
     firefly: 1.0,
@@ -230,6 +230,7 @@ export class Environment {
   readonly sky: THREE.Mesh;
   readonly skyMaterial: THREE.ShaderMaterial;
   readonly sunLight: THREE.DirectionalLight;
+  readonly bounceLight: THREE.DirectionalLight;
   readonly hemiLight: THREE.HemisphereLight;
   readonly ambientLight: THREE.AmbientLight;
   readonly sunDirection = new THREE.Vector3();
@@ -292,6 +293,14 @@ export class Environment {
     scene.add(this.sunLight);
     scene.add(this.sunLight.target);
     this.sunLight.target.position.set(0, 3, 0);
+
+    // Cool sky-bounce fill from the opposite side keeps shaded faces readable
+    // without flattening the warm key light.
+    this.bounceLight = new THREE.DirectionalLight(0x9cc6ff, 0.52);
+    this.bounceLight.position.set(-42, 28, 38);
+    this.bounceLight.target.position.set(0, 3, 0);
+    scene.add(this.bounceLight);
+    scene.add(this.bounceLight.target);
 
     this.hemiLight = new THREE.HemisphereLight(0xcfe4ff, 0x7a6248, 0.92);
     scene.add(this.hemiLight);
@@ -370,16 +379,19 @@ export class Environment {
     this.sunLight.position.copy(lightDirection).multiplyScalar(95);
     this.effectiveSunColor.copy(palette.sunColor);
     this.sunLight.color.copy(this.effectiveSunColor);
-    this.sunLight.intensity = palette.sunIntensity * (1 - mix * 0.45);
+    this.sunLight.intensity = palette.sunIntensity * (1 - mix * 0.68);
 
     this.hemiLight.color.copy(palette.hemiSky).lerp(UNDERWATER_HEMI_SKY, mix);
     this.hemiLight.groundColor.copy(palette.hemiGround).lerp(UNDERWATER_HEMI_GROUND, mix);
-    this.hemiLight.intensity = lerp(palette.hemiIntensity, 1.05, mix);
-    this.ambientLight.intensity = lerp(palette.ambientIntensity, 0.28, mix);
+    this.hemiLight.intensity = lerp(palette.hemiIntensity, 0.72, mix);
+    this.ambientLight.intensity = lerp(palette.ambientIntensity, 0.16, mix);
+
+    this.bounceLight.color.copy(palette.hemiSky).lerp(UNDERWATER_HEMI_SKY, mix);
+    this.bounceLight.intensity = lerp(0.34 + palette.hemiIntensity * 0.24, 0.2, mix);
 
     const fog = this.scene.fog as THREE.FogExp2;
     this.effectiveFogColor.copy(palette.fog).lerp(UNDERWATER_FOG, mix);
-    this.effectiveFogDensity = lerp(palette.fogDensity, 0.041, mix);
+    this.effectiveFogDensity = lerp(palette.fogDensity, 0.034, mix);
     fog.color.copy(this.effectiveFogColor);
     fog.density = this.effectiveFogDensity;
     this.effectiveWaveScale = palette.waveScale;
@@ -416,5 +428,6 @@ export class Environment {
     this.hemiLight.dispose();
     this.ambientLight.dispose();
     this.sunLight.dispose();
+    this.bounceLight.dispose();
   }
 }

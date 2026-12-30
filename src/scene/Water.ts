@@ -60,6 +60,7 @@ export class WaterSystem {
         uDeepColor: { value: new THREE.Color(0x0a5570) },
         uShallowColor: { value: new THREE.Color(0x35b5a8) },
         uHorizonColor: { value: new THREE.Color(0xffc27a) },
+        uTopColor: { value: new THREE.Color(0x3d78b8) },
         uCameraPos: { value: new THREE.Vector3() },
       },
       vertexShader: LAGOON_VERTEX,
@@ -99,6 +100,7 @@ export class WaterSystem {
     lagoon.uDeepColor.value.copy(environment.palette.waterDeep);
     lagoon.uShallowColor.value.copy(environment.palette.waterShallow);
     lagoon.uHorizonColor.value.copy(environment.palette.horizon);
+    lagoon.uTopColor.value.copy(environment.palette.top);
     lagoon.uCameraPos.value.copy(camera.position);
   }
 }

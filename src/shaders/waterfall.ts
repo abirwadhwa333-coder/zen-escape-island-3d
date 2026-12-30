@@ -6,10 +6,25 @@ export const WATERFALL_VERTEX = /* glsl */ `
   void main() {
     vUv = uv;
     vec3 p = position;
-    float curve = sin(uv.y * 3.14159265) * 0.55;
-    p.z += curve;
-    p.x += sin(uv.y * 3.14159265) * 0.15;
-    p.y += sin(uv.x * 12.0 + uTime * 2.0) * 0.03;
+    float arc = sin(uv.y * 3.14159265);
+    p.z += arc * 0.42;
+    p.x += sin(uv.y * 2.4 + uv.x * 3.1) * 0.045;
+    p.y += sin(uv.x * 10.0 + uTime * 2.2) * 0.022;
+    vec4 world = modelMatrix * vec4(p, 1.0);
+    vWorldPos = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+export const STREAM_VERTEX = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vUv = uv;
+    vec3 p = position;
+    p.z += sin(uv.y * 10.0 + uv.x * 5.0 + uTime * 2.2) * 0.02;
     vec4 world = modelMatrix * vec4(p, 1.0);
     vWorldPos = world.xyz;
     gl_Position = projectionMatrix * viewMatrix * world;
@@ -85,21 +100,38 @@ export const WATERFALL_FRAGMENT = /* glsl */ `
 
   void main() {
     vec2 uv = vUv;
+
+    // Stretch a coherent noise field vertically to read as fast-moving ribbons
+    // of water and torn foam, rather than a uniform white sheet.
     vec2 flow = vec2(
-      uv.x * 5.0 + sin(uv.y * 9.0 + uTime * 1.6) * 0.12,
-      uv.y * 2.4 + uTime * 1.9
+      uv.x * 9.0 + sin(uv.y * 6.0 + uTime * 1.3) * 0.18,
+      uv.y * 2.1 + uTime * 2.5
     );
-    float streak = fbm21(flow);
-    float fine = fbm21(vec2(flow.x * 2.8, flow.y * 1.7));
-    float foam = smoothstep(0.36, 0.78, streak * 0.65 + fine * 0.45);
-    float bottom = smoothstep(0.28, 0.0, uv.y);
-    float topFade = smoothstep(1.0, 0.94, uv.y);
-    float sideFade = smoothstep(0.0, 0.18, uv.x) * smoothstep(1.0, 0.82, uv.x);
+    float broad = fbm21(flow * 0.55 + vec2(0.0, uTime * 0.22));
+    float streak = fbm21(vec2(
+      uv.x * 38.0 + sin(uv.y * 8.0 + uTime * 1.6) * 0.7,
+      uv.y * 2.7 + uTime * 4.1
+    ));
+    float fine = noise21(vec2(uv.x * 120.0, uv.y * 12.0 + uTime * 7.5));
 
-    vec3 color = mix(uDeepColor, uFoamColor, foam);
-    color = mix(color, uFoamColor, bottom * 0.65);
+    float channels = smoothstep(0.2, 0.52, broad + sin(uv.x * 3.14159265) * 0.21);
+    float foam = smoothstep(0.46, 0.76, streak * 0.72 + fine * 0.3 + (1.0 - uv.y) * 0.1);
+    float spray = smoothstep(0.66, 0.9, fine * 0.65 + streak * 0.45);
+    float lip = smoothstep(0.88, 1.0, uv.y) * (0.35 + 0.65 * broad);
 
-    float alpha = (0.48 + foam * 0.45 + bottom * 0.35) * sideFade * topFade * uOpacity;
+    vec3 deep = uDeepColor * (0.5 + broad * 0.8);
+    vec3 color = mix(deep, uFoamColor, clamp(foam * 0.82 + lip * 0.4, 0.0, 1.0));
+    color += uFoamColor * spray * 0.28;
+    color *= 0.78 + 0.35 * smoothstep(0.0, 0.45, uv.x) * smoothstep(1.0, 0.55, uv.x);
+
+    float sideFade = smoothstep(0.0, 0.16, uv.x) * smoothstep(1.0, 0.84, uv.x);
+    float topFade = smoothstep(1.0, 0.955, uv.y);
+    float bottomFade = smoothstep(0.0, 0.035, uv.y);
+    float alpha =
+      sideFade * topFade * bottomFade * uOpacity *
+      mix(0.36, 0.94, channels) *
+      (0.5 + 0.5 * foam);
+
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
   }
 `;

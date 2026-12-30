@@ -15,7 +15,7 @@ export const PARTICLE_MIST_VERTEX = /* glsl */ `
     p.y += t * uSpread.y;
     p.z += (fract(aSeed * 7.3) - 0.5) * uSpread.z + cos(uTime * 0.5 + aSeed * 23.0) * 0.45 * t;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = uSize * (0.55 + t * 1.6) * (260.0 / max(-mv.z, 1.0));
+    gl_PointSize = clamp(uSize * (0.55 + t * 1.4) * (20.0 / max(-mv.z, 1.0)), 1.0, 64.0);
     gl_Position = projectionMatrix * mv;
     vAlpha = sin(t * 3.14159265) * (0.35 + 0.65 * fract(aSeed * 3.1));
   }
@@ -69,7 +69,7 @@ export const PARTICLE_DRIFT_VERTEX = /* glsl */ `
     }
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = uSize * (0.7 + 0.6 * sx) * (240.0 / max(-mv.z, 1.0));
+    gl_PointSize = clamp(uSize * (0.7 + 0.6 * sx) * (24.0 / max(-mv.z, 1.0)), 1.0, 26.0);
     gl_Position = projectionMatrix * mv;
 
     float twinkle = 0.55 + 0.45 * sin(uTime * (1.5 + sx * 2.0) + aSeed * 60.0);
@@ -116,7 +116,7 @@ export const PARTICLE_BUBBLE_VERTEX = /* glsl */ `
     p.z += cos(uTime * 1.2 + aSeed * 19.0) * 0.16;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = uSize * (0.5 + sx) * (250.0 / max(-mv.z, 1.0));
+    gl_PointSize = clamp(uSize * (0.5 + sx) * (13.0 / max(-mv.z, 1.0)), 1.5, 30.0);
     gl_Position = projectionMatrix * mv;
     vAlpha = uIntensity * sin(rise * 3.14159265);
   }
@@ -157,7 +157,7 @@ export const PARTICLE_EMBER_VERTEX = /* glsl */ `
     p.z += (fract(aSeed * 7.3) - 0.5) * uSpread.z + cos(uTime * 1.7 + aSeed * 29.0) * 0.35 * t;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = uSize * (0.6 + fract(aSeed * 3.3)) * (230.0 / max(-mv.z, 1.0));
+    gl_PointSize = clamp(uSize * (0.6 + fract(aSeed * 3.3)) * (22.0 / max(-mv.z, 1.0)), 1.0, 24.0);
     gl_Position = projectionMatrix * mv;
 
     float flicker = 0.45 + 0.55 * abs(sin(uTime * 9.0 + aSeed * 61.0));

@@ -777,7 +777,7 @@ export function createWildlife(
     palette: number[];
   }> = [
     {
-      center: new THREE.Vector3(0, -3.35, 29.5),
+      center: new THREE.Vector3(0, -3.35, 34.5),
       radius: 6.4,
       ySpread: 0.42,
       speed: 0.17,
@@ -785,7 +785,7 @@ export function createWildlife(
       palette: [0xff8b3c, 0xfff1dd, 0xffb04a, 0xf2642a],
     },
     {
-      center: new THREE.Vector3(-10.5, -3.95, 27),
+      center: new THREE.Vector3(-10.5, -3.95, 33.5),
       radius: 4.8,
       ySpread: 0.34,
       speed: -0.21,
@@ -793,7 +793,7 @@ export function createWildlife(
       palette: [0xffd84a, 0xfff2a8, 0xf2a03a],
     },
     {
-      center: new THREE.Vector3(10.5, -4.15, 28),
+      center: new THREE.Vector3(10.5, -4.15, 34.0),
       radius: 5.4,
       ySpread: 0.38,
       speed: 0.2,
@@ -834,9 +834,9 @@ export function createWildlife(
   // --- Sea turtles ------------------------------------------------------
   const turtles: TurtleRig[] = [];
   const turtleData: Array<[number, number, number, number, number, number, number]> = [
-    [3.0, 28.0, 6.2, 0.1, 0.3, -3.1, 1001],
-    [-8.0, 23.5, 4.4, -0.13, 2.4, -3.45, 1002],
-    [13.0, 21.0, 5.0, 0.1, 4.1, -3.55, 1003],
+    [3.0, 34.5, 5.2, 0.1, 0.3, -3.1, 1001],
+    [-8.0, 33.5, 4.2, -0.13, 2.4, -3.45, 1002],
+    [13.0, 34.0, 4.8, 0.1, 4.1, -3.55, 1003],
   ];
   turtleData.forEach(([centerX, centerZ, radius, speed, phase, y, seed]) => {
     const created = createTurtle(seed);
@@ -848,8 +848,8 @@ export function createWildlife(
   // --- Manta rays -------------------------------------------------------
   const mantas: MantaRig[] = [];
   const mantaData: Array<[number, number, number, number, number, number, number]> = [
-    [0, 28.5, 8.8, 0.085, 0.2, -4.4, 1201],
-    [5, 24.5, 5.2, -0.11, 2.7, -4.1, 1202],
+    [0, 35.0, 7.5, 0.085, 0.2, -4.25, 1201],
+    [5, 33.5, 4.6, -0.11, 2.7, -4.05, 1202],
   ];
   mantaData.forEach(([centerX, centerZ, radius, speed, phase, y, seed]) => {
     const created = createManta(seed);

@@ -51,14 +51,17 @@ export const SKY_FRAGMENT = /* glsl */ `
     vec3 dir = normalize(vWorldDirection);
     float h = dir.y;
 
-    vec3 sky = mix(uHorizonColor, uTopColor, pow(clamp(h, 0.0, 1.0), 0.55));
-    sky = mix(sky, uBottomColor, smoothstep(0.0, -0.3, h));
+    // Layered Rayleigh-like gradient: a pale luminous horizon rising into
+    // deeper blue, with a separate ground bounce below the horizon.
+    float up = clamp(h, 0.0, 1.0);
+    vec3 sky = mix(uHorizonColor, uTopColor, pow(up, 0.44));
+    sky = mix(sky, uTopColor * 0.84, smoothstep(0.62, 1.0, up));
+    sky = mix(sky, uBottomColor, smoothstep(0.02, -0.22, h));
 
     vec3 sunDir = normalize(uSunDirection);
     float sunDot = max(dot(dir, sunDir), 0.0);
-    float sunDisc = smoothstep(0.9992, 0.99982, sunDot);
-    float sunGlow = pow(sunDot, 64.0) * 0.55 + pow(sunDot, 8.0) * 0.22;
-    sky += uSunColor * (sunDisc * 9.0 + sunGlow);
+    float sunDisc = smoothstep(0.99955, 0.99988, sunDot);
+    float mieHalo = pow(sunDot, 12.0) * 0.2 + pow(sunDot, 90.0) * 0.42;
 
     float azimuth = max(
       dot(
@@ -67,22 +70,37 @@ export const SKY_FRAGMENT = /* glsl */ `
       ),
       0.0
     );
-    sky += uSunColor * pow(azimuth, 8.0) * (1.0 - abs(h)) * 0.12;
+    float horizonGlow = exp(-abs(h) * 7.5) * pow(azimuth, 5.0) * 0.24;
+    sky += uSunColor * (sunDisc * 3.4 + mieHalo + horizonGlow);
 
-    vec2 cloudUv = dir.xz / max(dir.y + 0.18, 0.06) * 0.75 + vec2(uTime * 0.004, uTime * 0.002);
-    float cloud = fbm21(cloudUv);
-    cloud = smoothstep(0.52, 0.78, cloud) * smoothstep(0.0, 0.16, h) * smoothstep(0.92, 0.2, h);
-    vec3 cloudCol = mix(uCloudColor, uSunColor, pow(sunDot, 4.0) * 0.45);
-    sky = mix(sky, cloudCol, cloud * 0.52);
+    // Two broken layers of fbm cloud, stretched toward the horizon, with warm
+    // sunlit tops and cooler blue undersides.
+    vec2 cloudUv = dir.xz / max(dir.y + 0.16, 0.055);
+    vec2 drift = vec2(uTime * 0.004, uTime * 0.0025);
+    float c1 = fbm21(cloudUv * 1.12 + drift);
+    float c2 = fbm21(cloudUv * 2.7 - drift * 1.6 + vec2(4.2, 1.8));
+    float density = c1 * 0.66 + c2 * 0.34;
+    float cover =
+      smoothstep(0.43, 0.62, density) *
+      smoothstep(0.02, 0.2, h) *
+      (1.0 - smoothstep(0.72, 0.99, h));
+    float thickness = smoothstep(0.48, 0.8, density);
+    float lit = clamp(0.3 + 0.7 * pow(sunDot, 1.4) + 0.25 * c2, 0.0, 1.0);
+    vec3 cloudShadow = mix(uTopColor * 0.6, uCloudColor * 0.42, 0.4);
+    vec3 cloudLight = uCloudColor * 1.02 + uSunColor * 0.16;
+    vec3 cloudCol = mix(cloudShadow, cloudLight, lit);
+    sky = mix(sky, cloudCol, cover * mix(0.58, 0.94, thickness));
 
-    vec2 starUv = dir.xz / (abs(dir.y) + 0.35) * 95.0;
+    // Stars and a faint galactic band for the night palette.
+    vec2 starUv = dir.xz / (abs(dir.y) + 0.35) * 110.0;
     vec2 cell = floor(starUv);
-    float star = step(0.9965, hash21(cell));
-    float twinkle = 0.62 + 0.38 * sin(uTime * 2.0 + hash21(cell + 3.7) * 30.0);
-    sky += vec3(0.78, 0.88, 1.0) * star * twinkle * uStarIntensity * 2.6 * smoothstep(0.0, 0.22, h);
+    float seed = hash21(cell);
+    float star = smoothstep(0.9955, 1.0, seed);
+    float twinkle = 0.58 + 0.42 * sin(uTime * 2.0 + hash21(cell + 3.7) * 30.0);
+    sky += vec3(0.78, 0.88, 1.0) * star * twinkle * uStarIntensity * 2.1 * smoothstep(0.02, 0.24, h);
 
     float band = fbm21(vec2(dir.x * 2.2 + dir.y, dir.z * 2.2 - dir.y));
-    band = smoothstep(0.55, 0.85, band) * uStarIntensity * 0.07;
+    band = smoothstep(0.55, 0.85, band) * uStarIntensity * 0.065;
     sky += vec3(0.32, 0.42, 0.8) * band;
 
     gl_FragColor = vec4(sky, 1.0);

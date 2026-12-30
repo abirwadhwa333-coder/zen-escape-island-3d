@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { MaterialSet } from '../utils/materials';
 import type { TennisStatus } from '../types';
 import { TENNIS, terrainHeight } from '../utils/terrain';
+import { createTube } from '../utils/geometry';
 
 interface PaddleRig {
   group: THREE.Group;
@@ -45,6 +46,114 @@ function createPaddle(materials: MaterialSet, front: THREE.Material): PaddleRig 
   return { group, blade };
 }
 
+/**
+ * A calm, wooden-doll player in a linen robe and woven straw hat. The group is
+ * built facing local -Z, with its right hand reaching to the paddle grip, so
+ * it can follow the paddle across the table as one piece.
+ */
+function createPlayerRig(materials: MaterialSet): THREE.Group {
+  const group = new THREE.Group();
+
+  const robe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.15, 0.31, 0.94, 12, 1),
+    materials.linen,
+  );
+  robe.position.set(0, 0.59, 0.02);
+  group.add(robe);
+
+  const sash = new THREE.Mesh(
+    new THREE.TorusGeometry(0.18, 0.038, 8, 20),
+    materials.gold,
+  );
+  sash.rotation.x = Math.PI / 2;
+  sash.position.set(0, 0.93, 0.02);
+  group.add(sash);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 12), materials.wood);
+  head.position.set(0, 1.26, 0.03);
+  group.add(head);
+
+  const bun = new THREE.Mesh(
+    new THREE.SphereGeometry(0.075, 10, 8),
+    materials.darkWood,
+  );
+  bun.position.set(0, 1.41, -0.05);
+  group.add(bun);
+
+  const hat = new THREE.Mesh(
+    new THREE.ConeGeometry(0.34, 0.16, 16, 1, true),
+    materials.thatch,
+  );
+  hat.position.set(0, 1.46, 0.02);
+  group.add(hat);
+  const brim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.34, 0.022, 6, 24),
+    materials.thatch,
+  );
+  brim.rotation.x = Math.PI / 2;
+  brim.position.set(0, 1.385, 0.02);
+  group.add(brim);
+
+  // Right arm reaches for the paddle handle; left hand rests at the waist.
+  const playingArm = createTube(
+    [
+      new THREE.Vector3(0.21, 1.0, 0.0),
+      new THREE.Vector3(0.3, 0.86, -0.26),
+      new THREE.Vector3(0.07, 0.88, -0.62),
+    ],
+    0.052,
+    materials.linen,
+    14,
+    7,
+  );
+  group.add(playingArm);
+
+  const restingArm = createTube(
+    [
+      new THREE.Vector3(-0.21, 1.0, 0.0),
+      new THREE.Vector3(-0.31, 0.82, -0.08),
+      new THREE.Vector3(-0.2, 0.7, -0.24),
+    ],
+    0.05,
+    materials.linen,
+    12,
+    7,
+  );
+  group.add(restingArm);
+
+  const gripHand = new THREE.Mesh(
+    new THREE.SphereGeometry(0.07, 10, 8),
+    materials.wood,
+  );
+  gripHand.position.set(0, 0.88, -0.64);
+  group.add(gripHand);
+
+  const restingHand = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 10, 8),
+    materials.wood,
+  );
+  restingHand.position.set(-0.19, 0.69, -0.25);
+  group.add(restingHand);
+
+  for (const side of [-1, 1]) {
+    const shoe = new THREE.Mesh(
+      new THREE.SphereGeometry(0.5, 12, 8),
+      materials.darkWood,
+    );
+    shoe.scale.set(0.16, 0.08, 0.26);
+    shoe.position.set(side * 0.14, 0.07, -0.1);
+    group.add(shoe);
+  }
+
+  group.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+  return group;
+}
+
 export class TableTennis {
   readonly group = new THREE.Group();
 
@@ -54,6 +163,8 @@ export class TableTennis {
   private readonly ball: THREE.Mesh;
   private readonly playerPaddle: PaddleRig;
   private readonly aiPaddle: PaddleRig;
+  private readonly playerRig: THREE.Group;
+  private readonly aiRig: THREE.Group;
   private readonly warmLight: THREE.PointLight;
   private readonly playerPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(TENNIS.z + 1.36));
 
@@ -87,6 +198,15 @@ export class TableTennis {
     this.aiPaddle.group.rotation.set(-0.16, Math.PI, -0.1);
     this.group.add(this.aiPaddle.group);
 
+    this.playerRig = createPlayerRig(materials);
+    this.playerRig.position.set(0, TENNIS.deckY, 2.12);
+    this.group.add(this.playerRig);
+
+    this.aiRig = createPlayerRig(materials);
+    this.aiRig.position.set(0, TENNIS.deckY, -2.12);
+    this.aiRig.rotation.y = Math.PI;
+    this.group.add(this.aiRig);
+
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 18, 12), materials.ball);
     this.ball.castShadow = true;
     this.ball.position.copy(this.ballPosition);
@@ -117,6 +237,29 @@ export class TableTennis {
       plank.receiveShadow = true;
       plank.castShadow = true;
       this.group.add(plank);
+    }
+
+    // A deep teak fascia closes the underside of the deck so it reads as a
+    // solid platform from low camera angles.
+    for (const z of [-(deckDepth / 2 + 0.05), deckDepth / 2 + 0.05]) {
+      const beam = new THREE.Mesh(
+        new THREE.BoxGeometry(deckWidth + 0.26, 0.48, 0.16),
+        materials.darkWood,
+      );
+      beam.position.set(0, deckTop - 0.27, z);
+      beam.castShadow = true;
+      beam.receiveShadow = true;
+      this.group.add(beam);
+    }
+    for (const x of [-(deckWidth / 2 + 0.04), deckWidth / 2 + 0.04]) {
+      const beam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.48, deckDepth + 0.22),
+        materials.darkWood,
+      );
+      beam.position.set(x, deckTop - 0.27, 0);
+      beam.castShadow = true;
+      beam.receiveShadow = true;
+      this.group.add(beam);
     }
 
     // Cross beams and posts.
@@ -304,7 +447,7 @@ export class TableTennis {
   setPlaying(playing: boolean): void {
     if (this.playing === playing) return;
     this.playing = playing;
-    if (playing) {
+    if (playing && this.trailingServes === 0) {
       this.serve();
     }
     this.onStatus({ playing: this.playing, rally: this.rally });
@@ -350,6 +493,7 @@ export class TableTennis {
 
   update(dt: number, elapsed: number, lantern: number): void {
     this.elapsed = elapsed;
+    if (!this.playing && this.trailingServes > 0) return;
     const step = Math.min(dt, 0.045);
     const tableTop = TENNIS.tableTopY;
     const radius = 0.024;
@@ -467,6 +611,8 @@ export class TableTennis {
     this.ball.rotation.x += step * 4;
     this.playerPaddle.group.position.x = this.playerX;
     this.aiPaddle.group.position.x = this.aiX;
+    this.playerRig.position.x = this.playerX;
+    this.aiRig.position.x = this.aiX;
     this.playerPaddle.group.position.y =
       tableTop + 0.3 + Math.sin(elapsed * 1.7) * 0.012;
     this.aiPaddle.group.position.y =

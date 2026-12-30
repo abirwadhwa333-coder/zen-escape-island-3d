@@ -87,7 +87,9 @@ export function createBuddha(materials: MaterialSet, quality: QualityPreset): Bu
   const group = new THREE.Group();
   group.name = 'buddha-sanctuary';
   group.position.set(BUDDHA.x, BUDDHA.groundY, BUDDHA.z);
-  group.rotation.y = 0.62;
+  // Face the koi lagoon and the open view from the falls, with the alcove
+  // wall behind so the seated figure reads clearly from the waypoint camera.
+  group.rotation.y = 0.68;
 
   const stone = materials.buddhaStone;
   const darkStone = new THREE.MeshStandardMaterial({
@@ -113,18 +115,19 @@ export function createBuddha(materials: MaterialSet, quality: QualityPreset): Bu
     const slab = new THREE.Mesh(createRockGeometry(1, 2, seed), material);
     slab.position.set(x, y, z);
     slab.scale.set(sx, sy, sz);
-    slab.rotation.set(seed * 0.07, seed * 0.41, seed * 0.05);
+    slab.rotation.set(0.035, Math.sin(seed) * 0.08, 0.025);
     alcove.add(slab);
   };
-  addSlab(0, 3.1, -2.35, 5.1, 5.4, 1.35, 601, materials.mossRock);
-  addSlab(-3.4, 2.35, -1.1, 1.65, 4.7, 2.15, 602, materials.rock);
-  addSlab(3.4, 2.35, -1.1, 1.65, 4.7, 2.15, 603, materials.mossRock);
-  addSlab(0, 5.55, -1.45, 6.1, 1.25, 2.25, 604, materials.mossRock);
-  addSlab(-4.2, 1.0, 0.2, 1.4, 1.6, 1.7, 605, materials.darkRock);
-  addSlab(4.2, 0.9, 0.15, 1.35, 1.5, 1.7, 606, materials.darkRock);
+  addSlab(0, 2.95, -2.25, 3.9, 4.35, 1.0, 601, materials.mossRock);
+  addSlab(-2.75, 2.25, -1.55, 0.95, 3.65, 1.35, 602, materials.rock);
+  addSlab(2.75, 2.25, -1.55, 0.95, 3.65, 1.35, 603, materials.mossRock);
+  addSlab(0, 5.85, -1.3, 4.35, 0.7, 1.65, 604, materials.mossRock);
+  addSlab(-3.65, 0.85, -0.1, 1.15, 1.35, 1.45, 605, materials.darkRock);
+  addSlab(3.65, 0.85, -0.1, 1.15, 1.35, 1.45, 606, materials.darkRock);
   group.add(alcove);
 
   const statueRoot = new THREE.Group();
+  statueRoot.scale.setScalar(1.12);
   group.add(statueRoot);
 
   // Plinth and lotus throne.
@@ -430,7 +433,7 @@ export function createBuddha(materials: MaterialSet, quality: QualityPreset): Bu
     group,
     update: (elapsed: number, lantern: number) => {
       incenseSmoke.material.uniforms.uTime.value = elapsed;
-      warmLight.intensity = 0.35 + lantern * 2.35;
+      warmLight.intensity = 0.55 + lantern * 2.7;
       materials.lanternGlow.emissiveIntensity = 0.75 + lantern * 2.4;
     },
   };
