@@ -171,13 +171,20 @@ export function createTreehouse(
       scale * 0.8,
     );
     canopy.rotation.set(canopyRandom() * 2, canopyRandom() * 6, canopyRandom() * 2);
+    canopy.scale.multiplyScalar(0.54);
     treeGroup.add(canopy);
+    const fork = createTube([
+      new THREE.Vector3(0, 12.9, 0),
+      new THREE.Vector3(x * 0.5, y - 2.5, z * 0.43),
+      canopy.position.clone(),
+    ], 0.19 + scale * 0.04, materials.darkWood, 12, 7);
+    treeGroup.add(fork);
   });
   treeGroup.add(
     createLeafCardCloud(
       materials.leafCard,
       canopyPositions,
-      quality === 'ultra' ? 118 : 84,
+      quality === 'ultra' ? 1800 : 1250,
       913,
     ),
   );

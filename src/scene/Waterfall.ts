@@ -90,7 +90,7 @@ export function createWaterfall(
     const rock = new THREE.Mesh(createRockGeometry(1, 2, seed), material);
     rock.position.set(x, y, z);
     rock.scale.set(sx, sy, sz);
-    rock.rotation.set(seed * 0.13, seed * 0.77, seed * 0.21);
+    rock.rotation.set(0.06 * Math.sin(seed), 0.15 * Math.cos(seed), 0.04 * Math.cos(seed));
     rockGroup.add(rock);
   };
 

@@ -23,8 +23,11 @@ export class WaterSystem {
     const oceanGeometry = new THREE.PlaneGeometry(560, 560, segments, segments);
     oceanGeometry.rotateX(-Math.PI / 2);
 
+    const ripples = new THREE.TextureLoader().load('/maps/water.jpg');
+    ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
     this.oceanMaterial = new THREE.ShaderMaterial({
       uniforms: {
+        uRipples: { value: ripples },
         uTime: { value: 0 },
         uWaveScale: { value: 1 },
         uSunDirection: { value: new THREE.Vector3(0.3, 0.4, -0.6).normalize() },

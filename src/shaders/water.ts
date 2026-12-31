@@ -42,6 +42,9 @@ export const OCEAN_FRAGMENT = /* glsl */ `
   uniform vec3 uFogColor;
   uniform vec3 uCameraPos;
   uniform float uTime;
+  uniform sampler2D uRipples;
+  uniform sampler2D uPanorama;
+  uniform float uSkyScale;
   uniform float uFogDensity;
 
   varying vec3 vWorldPos;
@@ -104,7 +107,10 @@ export const OCEAN_FRAGMENT = /* glsl */ `
     n.z += (fbm21(p * 0.31 + vec2(-uTime * 0.03, uTime * 0.04)) - 0.5) * 0.07 * detailFade;
     n = normalize(n);
 
-    float islandRadius = length(p / vec2(34.0, 29.0));
+    vec2 drift = vec2(uTime * 0.009, -uTime * 0.017);
+    vec2 fine = texture2D(uRipples, p * 0.053 + drift).xy + texture2D(uRipples, p.yx * 0.135 - drift).yx - 1.0;
+    n = normalize(n + vec3(fine.x, 0.0, fine.y) * 0.38 * detailFade);
+    float islandRadius = length(p / vec2(34.0, 29.0)) + (patchNoise-0.5)*0.14;
     float shallow = 1.0 - smoothstep(0.95, 1.7, islandRadius);
     vec3 color;
 
@@ -114,6 +120,9 @@ export const OCEAN_FRAGMENT = /* glsl */ `
       vec3 reflDir = reflect(-viewDir, n);
       float skyLift = clamp(reflDir.y, 0.0, 1.0);
       vec3 skyRefl = mix(uHorizonColor, uTopColor, pow(skyLift, 0.46));
+      vec2 envUV = vec2(atan(reflDir.z, reflDir.x)*0.159155+0.5, asin(skyLift)*0.31831+0.5);
+      vec3 photo = min(texture2D(uPanorama, envUV).rgb * uSkyScale, vec3(2.4));
+      skyRefl = mix(skyRefl, photo * vec3(1.05,0.9,0.82), smoothstep(0.0,0.25,uSunDirection.y)*0.74);
       float sunMirror = pow(max(dot(reflDir, normalize(uSunDirection)), 0.0), 280.0);
       skyRefl += uSunColor * sunMirror * (reflDir.y > 0.0 ? 0.5 : 0.0);
 

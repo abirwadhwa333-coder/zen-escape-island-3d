@@ -1,3 +1,5 @@
+import { loadLandscape } from '../utils/landscape';
+
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -52,8 +54,8 @@ interface CameraTransition {
 
 const BASE_WAYPOINTS: Record<CameraWaypoint, WaypointDefinition> = {
   overview: {
-    position: new THREE.Vector3(36, 24, 47),
-    target: new THREE.Vector3(0, 4.8, -1),
+    position: new THREE.Vector3(13, 10.5, 55),
+    target: new THREE.Vector3(0, 8, -2),
     minDistance: 4.5,
     maxDistance: 96,
   },
@@ -233,8 +235,11 @@ export class IslandScene {
     this.stage = 'procedural textures and environment';
     await this.progress(4, 'Mixing pigments and procedural textures');
     this.textures = createProceduralTextures(this.renderer);
+    await this.progress(8, 'Loading the sky panorama and natural surfaces');
+    const lighting = await loadLandscape(this.textures);
     this.materials = createMaterials(this.textures);
     this.environment = new Environment(this.scene, this.renderer);
+    Object.assign(this.environment.skyMaterial.uniforms, lighting);
     this.environment.setQuality(this.quality);
 
     this.stage = 'terrain';
@@ -245,6 +250,7 @@ export class IslandScene {
     this.stage = 'water';
     await this.progress(23, 'Pouring the turquoise ocean and koi lagoon');
     this.water = new WaterSystem(this.scene, this.quality);
+    Object.assign(this.water.oceanMaterial.uniforms, lighting);
 
     this.stage = 'waterfall';
     await this.progress(33, 'Letting the three-tier waterfall flow');
@@ -306,8 +312,8 @@ export class IslandScene {
     this.stage = 'first frame';
     this.started = true;
     this.clock.start();
+    this.camera.position.copy(this.getWaypoint('overview').position);
     this.update(0.016, 0);
-    this.composer.render();
 
     this.stage = 'ready';
     this.callbacks.onProgress(100, 'Your island is ready');
@@ -639,6 +645,8 @@ export class IslandScene {
       this.composer.passes.forEach((pass) => pass.dispose());
       this.composer.dispose();
     }
+    this.environment?.skyMaterial.uniforms.uPanorama?.value.dispose();
+    this.water?.oceanMaterial.uniforms.uRipples.value.dispose();
     this.environment?.dispose();
     disposeObject(this.scene);
     this.renderer.dispose();

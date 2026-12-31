@@ -286,7 +286,7 @@ export function createLeafCardCloud(
     const scaleY = size * (0.74 + random() * 0.32);
     const tone = 0.72 + random() * 0.3;
     const warm = random();
-    const transformedNormal = faceNormal.clone().applyQuaternion(q).normalize();
+    const transformedNormal = faceNormal;
     const base = positions.length / 3;
 
     for (let k = 0; k < 4; k += 1) {

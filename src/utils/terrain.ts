@@ -73,7 +73,7 @@ function flatten(
 export function terrainHeight(x: number, z: number): number {
   // A broad, gentle shelf: the island slopes down to the sea over many metres
   // instead of dropping off like a raised platform.
-  const radius = Math.sqrt((x / 34) ** 2 + (z / 29) ** 2);
+  const radius = Math.hypot(x / 34, z / 29) + (fbm2D(x * 0.115, z * 0.115, 3) - 0.5) * 0.19;
   const island = 1 - smoothstep(0.58, 1.48, radius);
 
   let height = -8.5 + 12.9 * island;
@@ -88,8 +88,8 @@ export function terrainHeight(x: number, z: number): number {
 
   // A broad sandy shelf rings the island. The inner slopes blend into it,
   // giving the beach a gentle walkable apron instead of a vertical cliff.
-  const shelfBlend = smoothstep(0.78, 0.84, radius);
-  const shelfHeight = 1.5 * (1 - smoothstep(0.82, 0.97, radius)) - 0.3;
+  const shelfBlend = smoothstep(0.46, 0.81, radius);
+  const shelfHeight = 1.75 * (1 - smoothstep(0.64, 0.97, radius)) - 0.22;
   height = lerp(height, shelfHeight, shelfBlend);
 
   // Hand-graded terraces for the landmarks.

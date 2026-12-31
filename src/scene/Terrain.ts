@@ -15,6 +15,7 @@ import {
 } from '../utils/terrain';
 import { createRockGeometry } from '../utils/geometry';
 import {
+  createLeafCardCloud,
   createBambooCluster,
   createBroadleafTree,
   createBush,
@@ -370,6 +371,26 @@ export function createTerrain(
     bush.rotation.y = bushRandom() * Math.PI * 2;
     group.add(bush);
   }
+
+  // Layer the understory along the ridge and the outer beach pockets.
+  const scatter = mulberry32(958);
+  const sprays: [number, number, number, number][] = [];
+  for (let i = 0; i < 320; i++) {
+    const x = scatter() * 54 - 27;
+    const z = scatter() * 39 - 22;
+    const y = terrainHeight(x, z);
+    if (y < 1.1 || isReserved(x, z, 0.5) || (z > -5 && Math.abs(x) < 15)) continue;
+    const r = 0.6 + scatter() * 1.4;
+    sprays.push([x, y + r * 0.35, z, r]);
+    if (scatter() < 0.2) {
+      const palm = createPalmTree(materials, 5 + scatter() * 8, 1 + scatter() * 2, 780 + i);
+      palm.group.position.set(x, y - 0.25, z);
+      palm.group.rotation.y = scatter() * 6.28;
+      group.add(palm.group);
+      palms.push(palm);
+    }
+  }
+  if (sprays.length) group.add(createLeafCardCloud(materials.leafCard, sprays, sprays.length * 26, 384));
 
   // Boulders scattered along ridges and coves.
   const rockPositions: Array<[number, number, number, number]> = [

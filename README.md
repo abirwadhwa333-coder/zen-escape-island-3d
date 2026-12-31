@@ -192,3 +192,8 @@ Requires a modern browser with WebGL2 and Web Audio API support (iOS Safari 16+,
 ## License
 
 This project is provided as-is for personal and commercial use. Third-party packages retain their own licenses (Three.js — MIT, React — MIT, Vite — MIT).
+
+
+## Landscape assets
+
+Bundled CC0 assets from Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky), Rock Face 03, Coast Sand 01 and Wood Table 001. Water normals from the Three.js examples (`textures/waternormals.jpg`).

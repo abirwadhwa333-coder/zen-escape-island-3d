@@ -8,6 +8,8 @@ export const SKY_VERTEX = /* glsl */ `
 `;
 
 export const SKY_FRAGMENT = /* glsl */ `
+  uniform sampler2D uPanorama;
+  uniform float uSkyScale;
   uniform vec3 uTopColor;
   uniform vec3 uHorizonColor;
   uniform vec3 uBottomColor;
@@ -91,6 +93,11 @@ export const SKY_FRAGMENT = /* glsl */ `
     vec3 cloudCol = mix(cloudShadow, cloudLight, lit);
     sky = mix(sky, cloudCol, cover * mix(0.58, 0.94, thickness));
 
+    vec2 sphereUV = vec2(atan(dir.z, dir.x) * 0.159155 + 0.5, asin(clamp(h, -1.0, 1.0)) * 0.31831 + 0.5);
+    vec3 capture = min(texture2D(uPanorama, sphereUV).rgb * uSkyScale, vec3(2.4));
+    capture *= mix(vec3(1.38, 0.82, 0.48), vec3(0.75, 0.92, 1.15), smoothstep(0.0, 0.36, h));
+    sky = mix(sky, capture, 0.88 * smoothstep(-0.04, 0.09, h) * (1.0-uStarIntensity));
+    sky += uSunColor * (sunDisc * 5.0 + mieHalo * 0.75);
     // Stars and a faint galactic band for the night palette.
     vec2 starUv = dir.xz / (abs(dir.y) + 0.35) * 110.0;
     vec2 cell = floor(starUv);

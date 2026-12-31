@@ -297,7 +297,7 @@ export class Environment {
     // Cool sky-bounce fill from the opposite side keeps shaded faces readable
     // without flattening the warm key light.
     this.bounceLight = new THREE.DirectionalLight(0x9cc6ff, 0.52);
-    this.bounceLight.position.set(-42, 28, 38);
+    this.bounceLight.position.set(42, 38, 38);
     this.bounceLight.target.position.set(0, 3, 0);
     scene.add(this.bounceLight);
     scene.add(this.bounceLight.target);

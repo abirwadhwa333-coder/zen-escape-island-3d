@@ -158,7 +158,9 @@ export function createPierAndBoat(materials: MaterialSet): PierBoatSystem {
   hull.receiveShadow = true;
   boat.add(hull);
 
-  const innerHull = new THREE.Mesh(hullGeometry, materials.darkWood);
+  const lining = materials.wood.clone();
+  lining.side = THREE.BackSide;
+  const innerHull = new THREE.Mesh(hullGeometry, lining);
   innerHull.scale.set(0.78, 0.54, 2.0);
   innerHull.position.y = 0.025;
   boat.add(innerHull);
